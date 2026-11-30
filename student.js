@@ -27,6 +27,7 @@
         submit.textContent = `確認以 ${number} 號加入課程`;
         submit.disabled = syncing || queue.length > 0;
     }
+    const testSeat = document.getElementById('test-seat');
     for (const number of lessonSeats) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -36,9 +37,8 @@
         button.setAttribute('aria-pressed', 'false');
         button.addEventListener('click', () => selectSeat(number));
         seatButtons.set(number, button);
-        choices.appendChild(button);
+        choices.insertBefore(button, testSeat.parentElement === choices ? testSeat : null);
     }
-    const testSeat = document.getElementById('test-seat');
     seatButtons.set(100, testSeat);
     testSeat.addEventListener('click', () => selectSeat(100));
     if (test) {

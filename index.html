@@ -192,8 +192,9 @@
             <form id="join-class" class="space-y-3">
                 <fieldset class="space-y-2">
                     <legend class="font-bold">請點選自己的座號</legend>
-                    <div id="seat-choices" class="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12"></div>
-                    <button id="test-seat" type="button" class="student-seat" aria-pressed="false">100</button>
+                    <div id="seat-choices" class="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12">
+                        <button id="test-seat" type="button" class="student-seat" aria-pressed="false">100</button>
+                    </div>
                 </fieldset>
                 <p id="seat-preview" class="text-center text-sm font-bold text-[#21465c]" role="status"></p>
                 <div class="flex justify-center">
@@ -830,7 +831,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="lesson-rules.js"></script>
-    <script src="student.js?v=seat-label"></script>
+    <script src="student.js?v=seat-order"></script>
     <script src="timed-activities.js"></script>
     <script>
         // 1. 課文原文資料庫
