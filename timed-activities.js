@@ -3,10 +3,10 @@ const lessonTimers = new Map();
 const lessonChoiceIndices = [0, 0, 0, 0];
 const byId = id => document.getElementById(id);
 
-function runLessonTimer(id, finish) {
+function runLessonTimer(id, seconds, finish) {
     const previous = lessonTimers.get(id);
     if (previous) clearInterval(previous.interval);
-    const timer = { expires: Date.now() + 90000, done: false };
+    const timer = { expires: Date.now() + seconds * 1000, done: false };
     lessonTimers.set(id, timer);
     const display = byId(id);
     function tick() {
@@ -100,7 +100,7 @@ function renderLessonChoice(task, index) {
         options.append(button);
     });
     markSelection();
-    runLessonTimer('timer-' + task, () => {
+    runLessonTimer('timer-' + task, 30, () => {
         for (const button of options.children) button.disabled = true;
         if (selected) {
             recordAnswer('choice', task, item, {
@@ -134,7 +134,7 @@ function advanceLessonChoice(task) {
         byId('quizSummaryContainer').classList.remove('hidden');
         byId('quizSummaryContainer').classList.add('flex');
         byId('reflectionInput').value = lessonAnswers.get('reflection:3:心得')?.payload.answer || '';
-        runLessonTimer('reflection-timer', () => {
+        runLessonTimer('reflection-timer', 90, () => {
             byId('reflectionInput').readOnly = true;
             saveReflection();
         });
@@ -151,7 +151,7 @@ function advanceLessonChoice(task) {
             document.querySelector('.cat-box[data-game="' + task + '"][data-category="' +
                 entry.category + '"] .target-slot').append(byId(card.id));
         }
-        runLessonTimer('classification-timer-' + task, () => finishClassification(task));
+        runLessonTimer('classification-timer-' + task, 90, () => finishClassification(task));
     }
 }
 
