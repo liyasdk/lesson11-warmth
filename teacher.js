@@ -27,7 +27,6 @@
     if (!client) {
         status.textContent = '教師後台尚未設定 Supabase。';
         login.querySelector('button').disabled = true;
-        get('passkey-login').disabled = true;
         return;
     }
 
@@ -313,46 +312,29 @@
         const submit = login.querySelector('button');
         submit.disabled = true;
         try {
-            const { data, error } = await client.auth.signInWithPassword({
-                email: get('email').value.trim(), password: get('password').value
+            const password = get('password');
+            const body = JSON.stringify({ password: password.value });
+            password.value = '';
+            const response = await fetch(new URL('/functions/v1/lesson11-teacher-login', window.lessonConfig.url), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body
             });
-            get('password').value = '';
-            if (error) {
-                status.textContent = '登入失敗，請確認帳號、密碼與網路連線。';
+            if (!response.ok) {
+                status.textContent = response.status === 401 ? '密碼不正確。' :
+                    response.status === 429 ? '嘗試次數過多，請稍後再試。' : '目前無法登入，請稍後再試。';
+                return;
+            }
+            const tokens = await response.json();
+            const { data, error } = await client.auth.setSession(tokens);
+            if (error || !data.user) {
+                status.textContent = '無法建立教師登入狀態，請再試一次。';
                 return;
             }
             await authorize(data.user);
         } catch {
             status.textContent = '目前無法連線，請稍後再試。';
         } finally { submit.disabled = false; }
-    });
-    get('passkey-login').addEventListener('click', async event => {
-        const button = event.currentTarget;
-        button.disabled = true;
-        try {
-            const { data, error } = await client.auth.signInWithPasskey();
-            if (error || !data?.user) {
-                status.textContent = '通行金鑰登入未完成。可重試，或先用原有密碼登入並設定。';
-                return;
-            }
-            await authorize(data.user);
-        } catch {
-            status.textContent = '這個瀏覽器目前無法使用通行金鑰，請用原有密碼登入。';
-        } finally { button.disabled = false; }
-    });
-    get('passkey-register').addEventListener('click', async event => {
-        if (!authorized) return;
-        const button = event.currentTarget;
-        const message = get('passkey-status');
-        button.disabled = true;
-        try {
-            const { error } = await client.auth.registerPasskey();
-            message.textContent = error
-                ? '未完成設定。請確認裝置支援通行金鑰，再試一次。'
-                : '通行金鑰已設定。下次可選「使用通行金鑰登入」。';
-        } catch {
-            message.textContent = '這個瀏覽器目前無法設定通行金鑰。';
-        } finally { button.disabled = false; }
     });
     get('logout').addEventListener('click', async () => {
         authorized = false;
@@ -369,7 +351,6 @@
         updateDrawControls();
         drawResult.hidden = true;
         statistics.update([]);
-        get('passkey-status').textContent = '';
         dashboard.hidden = true;
         get('login-panel').hidden = false;
         const { error } = await client.auth.signOut();

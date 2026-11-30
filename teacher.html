@@ -9,7 +9,7 @@
 <script defer src="config.js"></script>
 <script defer src="lesson-rules.js"></script>
 <script defer src="teacher-stats.js"></script>
-<script defer src="teacher.js"></script>
+<script defer src="teacher.js?v=password-only"></script>
 </head>
 <body>
 <main>
@@ -20,16 +20,10 @@
     <p id="status" role="status"></p>
     <section id="login-panel">
         <h2>教師登入</h2>
-        <button id="passkey-login" type="button">使用通行金鑰登入</button>
-        <details>
-            <summary>首次設定或使用原有密碼</summary>
-            <p>首次請用原有帳號登入，然後點「設定通行金鑰」。</p>
-            <form id="login">
-                <label>電子郵件 <input id="email" type="email" required autocomplete="username"></label>
-                <label>密碼 <input id="password" type="password" required autocomplete="current-password"></label>
-                <button type="submit">用密碼登入</button>
-            </form>
-        </details>
+        <form id="login">
+            <label>教師密碼 <input id="password" type="password" required autocomplete="current-password"></label>
+            <button type="submit">登入</button>
+        </form>
     </section>
     <section id="dashboard" hidden>
         <div class="toolbar">
@@ -37,10 +31,8 @@
             <button id="show-stats" type="button" aria-expanded="false" aria-controls="stats-panel">選項統計</button>
             <a href="./?test=100">用 100 號測試</a>
             <button id="refresh" type="button">更新</button>
-            <button id="passkey-register" type="button">設定通行金鑰</button>
             <button id="logout" type="button">登出</button>
         </div>
-        <p id="passkey-status" role="status"></p>
         <p id="summary"></p>
         <section id="stats-panel" hidden>
             <h2>每題選項統計</h2>

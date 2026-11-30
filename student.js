@@ -23,10 +23,8 @@
         seatButtons.get(selectedSeat)?.setAttribute('aria-pressed', 'false');
         selectedSeat = number;
         seatButtons.get(number).setAttribute('aria-pressed', 'true');
-        preview.textContent = number === 100
-            ? '你選的是 100 號（測試）。'
-            : `你選的是 ${number} 號。確認是自己的座號後再加入課程。`;
-        submit.textContent = number === 100 ? '確認進入 100 號測試' : `確認以 ${number} 號加入課程`;
+        preview.textContent = `你選的是 ${number} 號。請確認座號後再加入課程。`;
+        submit.textContent = `確認以 ${number} 號加入課程`;
         submit.disabled = syncing || queue.length > 0;
     }
     for (const number of lessonSeats) {
