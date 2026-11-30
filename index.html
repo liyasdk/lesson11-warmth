@@ -92,6 +92,10 @@
         .float-slow {
             animation: floatSlow 3.5s ease-in-out infinite;
         }
+        .student-seat { min-height: 3rem; padding: .5rem; border: 2px solid #bbcbd2; border-radius: .75rem; background: #fff; color: #21465c; font-weight: 800; }
+        .student-seat[aria-pressed="true"] { background: #265675; border-color: #265675; color: #fff; }
+        .student-seat:focus-visible, #confirm-seat:focus-visible { outline: 3px solid #dc963e; outline-offset: 2px; }
+        #confirm-seat:disabled { opacity: .5; cursor: not-allowed; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center p-3 md:p-4 pb-8">
@@ -185,11 +189,17 @@
         </div>
 
         <aside class="ipad-panel bg-white p-4">
-            <form id="join-class" class="flex flex-wrap items-end gap-3">
-                <label class="font-bold">座號 <select id="class-code" required class="block border rounded-lg p-2"><option value="">請選座號</option></select>
-                </label>
-                <button class="bg-[#265675] text-white rounded-lg p-2 font-bold">加入課堂</button>
-                <a href="teacher.html" class="p-2 underline">教師後台</a>
+            <form id="join-class" class="space-y-3">
+                <fieldset class="space-y-2">
+                    <legend class="font-bold">請點選自己的座號</legend>
+                    <div id="seat-choices" class="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12"></div>
+                    <button id="test-seat" type="button" class="student-seat" aria-pressed="false">100 號（測試）</button>
+                </fieldset>
+                <p id="seat-preview" class="text-sm font-bold text-[#21465c]" role="status"></p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="confirm-seat" type="submit" disabled class="rounded-lg bg-[#265675] px-4 py-3 font-bold text-white">確認座號並加入課程</button>
+                    <a href="teacher.html" class="p-2 underline">教師後台</a>
+                </div>
             </form>
             <button id="finish-test" type="button" hidden class="rounded-lg bg-[#265675] px-4 py-2 text-white">結束測試並清除</button>
             <p id="class-status" role="status" class="mt-2 text-sm">請先選座號並加入課堂。</p>
@@ -820,7 +830,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="lesson-rules.js"></script>
-    <script src="student.js"></script>
+    <script src="student.js?v=seat-buttons"></script>
     <script src="timed-activities.js"></script>
     <script>
         // 1. 課文原文資料庫

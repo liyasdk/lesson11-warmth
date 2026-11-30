@@ -1,8 +1,9 @@
 (() => {
     const client = window.lessonClient;
     const form = document.getElementById('join-class');
-    const input = document.getElementById('class-code');
-    const submit = form.querySelector('button');
+    const choices = document.getElementById('seat-choices');
+    const preview = document.getElementById('seat-preview');
+    const submit = document.getElementById('confirm-seat');
     const key = 'lesson11-seat-session-v2';
     const params = new URLSearchParams(location.search);
     const test = params.get('test') === '100';
@@ -15,10 +16,33 @@
     const queue = session.queue || [];
     const answers = new Map(session.answers || []);
     let syncing = false;
+    let selectedSeat;
 
-    for (const number of lessonSeats) input.add(new Option(number, number));
-    input.add(new Option('100 號（測試）', '100'));
-    input.value = test ? '' : seat || '';
+    const seatButtons = new Map();
+    function selectSeat(number) {
+        seatButtons.get(selectedSeat)?.setAttribute('aria-pressed', 'false');
+        selectedSeat = number;
+        seatButtons.get(number).setAttribute('aria-pressed', 'true');
+        preview.textContent = number === 100
+            ? '你選的是 100 號（測試）。'
+            : `你選的是 ${number} 號。確認是自己的座號後再加入課程。`;
+        submit.textContent = number === 100 ? '確認進入 100 號測試' : `確認以 ${number} 號加入課程`;
+        submit.disabled = syncing || queue.length > 0;
+    }
+    for (const number of lessonSeats) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'student-seat';
+        button.textContent = number;
+        button.setAttribute('aria-label', `${number} 號`);
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => selectSeat(number));
+        seatButtons.set(number, button);
+        choices.appendChild(button);
+    }
+    const testSeat = document.getElementById('test-seat');
+    seatButtons.set(100, testSeat);
+    testSeat.addEventListener('click', () => selectSeat(100));
     if (test) {
         form.style.display = 'none';
         document.getElementById('finish-test').hidden = false;
@@ -58,14 +82,14 @@
             show('座號 ' + seat + '｜' + queue.length + ' 筆待同步，請保持此分頁開啟');
         } finally {
             syncing = false;
-            submit.disabled = false;
+            submit.disabled = selectedSeat === undefined || queue.length > 0;
         }
     }
 
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (test || syncing || queue.length) return;
-        const next = Number(input.value);
+        const next = selectedSeat;
         if (next === 100) {
             location.assign('./?test=100&from=student');
             return;
@@ -81,7 +105,7 @@
     window.requireLessonSeat = () => {
         if (seat) return true;
         switchGameView('hub');
-        input.focus();
+        (seatButtons.get(selectedSeat) || seatButtons.get(lessonSeats[0])).focus();
         show('請先選擇座號並加入課堂。');
         return false;
     };
