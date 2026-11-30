@@ -35,7 +35,7 @@ function updateAllCoinsSummary() {
         }
     }
     byId('savedReflectionCoinTag').textContent = '🪙 三關累計總金幣：' + total + ' 枚';
-    byId('modalCheerText').textContent = '每題符合基本作答條件可得 1 枚金幣。';
+    byId('modalCheerText').textContent = '選擇題答對得 1 枚，句卡分類全部完成得 3 枚。';
 }
 
 function renderLessonChoice(task, index) {
@@ -52,7 +52,8 @@ function renderLessonChoice(task, index) {
     byId(dual ? 'quizProgressBadge' : prefix + 'Badge').textContent = progress;
     byId(dual ? 'questionTitle' : prefix + 'QTitle').textContent = title;
     message.textContent = '選好答案後，請等倒數結束。';
-    byId(dual ? 'quizFeedbackDetail' : prefix + 'FbDetail').textContent = '';
+    const feedback = byId(dual ? 'quizFeedbackDetail' : prefix + 'FbDetail');
+    feedback.textContent = '';
     next.disabled = true;
     next.textContent = index < questions.length - 1 ? '下一題' : dual ? '查看金幣總結' : '進入句子分類';
 
@@ -102,13 +103,16 @@ function renderLessonChoice(task, index) {
     markSelection();
     runLessonTimer('timer-' + task, 30, () => {
         for (const button of options.children) button.disabled = true;
+        const isCorrect = selected?.option === correct;
         if (selected) {
             recordAnswer('choice', task, item, {
-                question: title, answer: selected.answer, correct: selected.option === correct, total: questions.length
+                question: title, answer: selected.answer, correct: isCorrect, total: questions.length
             });
             updateAllCoinsSummary();
         }
-        message.textContent = selected ? '已收卷，獲得 1 枚金幣。' : '本題未作答。';
+        message.textContent = !selected ? '本題未作答。' :
+            isCorrect ? '答對了，獲得 1 枚金幣。' : '這題答錯，沒有獲得金幣。';
+        feedback.textContent = '正確答案：' + cleanOption(question.options[correct]);
         next.disabled = false;
     });
 }
@@ -161,19 +165,18 @@ function finishClassification(task) {
     byId('shuffle-' + task).disabled = true;
     const placements = singleGameCards[task].flatMap(card => {
         const category = byId(card.id).closest('.cat-box')?.dataset.category;
-        return category ? [{ id: card.id, text: card.text, category, expected: card.target }] : [];
+        return category ? [{ id: card.id, text: card.text, category }] : [];
     });
-    const correct = placements.filter(card => card.category === card.expected).length;
+    const total = singleGameCards[task].length;
     if (placements.length || lessonAnswers.has('classification:' + task + ':分類')) {
         recordAnswer('classification', task, '分類', {
-            placements, correct, incorrect: placements.length - correct, attempt: 1, total: 10
+            placements, total
         });
     }
-    const coins = placements.filter(card =>
-        (card.category === 'distractor') === (card.expected === 'distractor')).length;
+    const coins = lessonClassificationCoins(task, placements);
     byId('g' + task + '-feedback').textContent = '已收卷。完成 ' + placements.length +
         ' 張卡片，獲得 ' + coins + ' 枚金幣。';
-    byId('g' + task + '-score').textContent = placements.length + ' / 10';
+    byId('g' + task + '-score').textContent = placements.length + ' / ' + total;
     byId('g' + task + '-coin').textContent = '🪙 ' + coins;
     byId('classification-next-' + task).hidden = false;
     updateAllCoinsSummary();

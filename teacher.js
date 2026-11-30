@@ -5,7 +5,6 @@
     const status = get('status');
     const dashboard = get('dashboard');
     const timestamp = value => value ? new Date(value).toLocaleString('zh-TW') : '—';
-    const categories = { body: '身體感受', action: '關愛行動', participate: '一起參與', heart: '心裡感受', distractor: '其他句子' };
     let activeSeat = null;
     let detailOffset = 0;
     let detailRequest = 0;
@@ -95,12 +94,14 @@
             const prefix = `${timestamp(row.received_at)}｜任務 ${row.task}`;
             let answer = '';
             if (row.kind === 'choice') {
-                answer = `第 ${row.item} 題｜${p.correct ? '答對' : '答錯'}\n${p.question}\n作答：${p.answer}`;
+                answer = `第 ${row.item} 題｜${lessonChoiceCorrect(row.task, row.item, p.answer) ? '答對' : '答錯'}\n${p.question}\n作答：${p.answer}`;
             } else if (row.kind === 'classification') {
                 const placements = Array.isArray(p.placements) ? p.placements : [];
                 const lines = placements.filter(card => card && typeof card === 'object').map(card =>
-                    `${card.text} → ${categories[card.category] || card.category}${card.category === card.expected ? ' ✓' : ' ✗'}`);
-                answer = [`分類第 ${p.attempt} 次｜已答對 ${p.correct}/10 張｜本次錯 ${p.incorrect} 張`, ...lines].join('\n');
+                    `${card.text} → ${lessonCategories[card.category] || card.category}`);
+                const count = lessonClassificationCount(row.task, placements);
+                const coins = lessonClassificationCoins(row.task, placements);
+                answer = [`分類完成 ${count}/${singleGameCards[row.task]?.length ?? 10} 張｜獲得 ${coins} 枚金幣`, ...lines].join('\n');
             } else {
                 answer = `心得｜${p.answer}`;
             }
@@ -122,6 +123,9 @@
             if (overview.error || latest.error) throw overview.error || latest.error;
             const data = overview.data.filter(student => lessonSeats.includes(student.seat));
             statistics.update(latest.data);
+            const classifiedCounts = new Map(latest.data.filter(event => event.kind === 'classification').map(event =>
+                [`${event.seat}:${event.task}`, lessonClassificationCount(event.task, event.payload.placements)]
+            ));
             const rows = get('rows');
             const seats = new Set(data.map(student => student.seat));
             for (const [seat, row] of studentRows) {
@@ -155,7 +159,8 @@
                     if (progress) {
                         const sections = [];
                         if (progress.total) sections.push(`選擇 ${progress.answered}/${progress.total}（對 ${progress.correct}）`);
-                        if (progress.classified !== null) sections.push(`分類 ${progress.classified}/10`);
+                        const classified = classifiedCounts.get(`${student.seat}:${task}`);
+                        if (classified !== undefined) sections.push(`分類 ${classified}/${singleGameCards[task]?.length ?? 10}`);
                         if (progress.reflection) sections.push('已寫心得');
                         label = sections.join(' · ');
                     }

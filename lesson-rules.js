@@ -221,23 +221,35 @@ function reflectionCoin(text) {
     return Number(characters.length >= 6 && new Set(characters).size >= 4);
 }
 
+function lessonChoiceCorrect(task, item, answer) {
+    const questions = task === 3 ? dualQuizQuestions : taskCompQuestions[task];
+    const question = questions?.[Number(item) - 1];
+    return Boolean(question && answer === cleanOption(question.options[question.correct ?? question.correctIndex]));
+}
+
+function lessonClassificationCount(task, placements) {
+    if (!Array.isArray(placements)) return 0;
+    return (singleGameCards[task] || []).filter(card => placements.some(placement =>
+        placement && (placement.id === card.id || placement.text === card.text) &&
+        Object.hasOwn(lessonCategories, placement.category)
+    )).length;
+}
+
+function lessonClassificationCoins(task, placements) {
+    const total = singleGameCards[task]?.length;
+    return total && lessonClassificationCount(task, placements) === total ? 3 : 0;
+}
+
 function lessonCoinTotals(events) {
     const totals = [0, 0, 0, 0];
     for (const question of lessonQuestions) {
-        const { task, kind, item, options } = question;
-        const event = events.get([kind, task, kind === 'classification' ? '分類' : item].join(':'));
-        if (!event) continue;
-        if (kind === 'choice') {
-            totals[task] += Number(options.includes(event.payload.answer));
-        } else {
-            const cards = event.payload.placements;
-            const card = singleGameCards[task].find(entry => entry.id === item);
-            const placement = Array.isArray(cards) && cards.find(entry =>
-                entry && (entry.id === item || entry.text === card.text));
-            if (placement && options.includes(placement.category)) {
-                totals[task] += Number((placement.category === 'distractor') === (card.target === 'distractor'));
-            }
-        }
+        if (question.kind !== 'choice') continue;
+        const { task, item } = question;
+        const event = events.get(['choice', task, item].join(':'));
+        if (event && lessonChoiceCorrect(task, item, event.payload.answer)) totals[task]++;
+    }
+    for (const task of [1, 2]) {
+        totals[task] += lessonClassificationCoins(task, events.get('classification:' + task + ':分類')?.payload.placements);
     }
     totals[3] += reflectionCoin(events.get('reflection:3:心得')?.payload.answer);
     return totals;
