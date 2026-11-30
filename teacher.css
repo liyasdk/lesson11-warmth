@@ -50,3 +50,5 @@ select { max-width: 100%; font: inherit; padding: .45rem; }
 #seat-buttons { display: flex; flex-wrap: wrap; gap: .3rem; max-height: 5.8rem; overflow: auto; padding: .25rem; }
 #seat-buttons button { min-width: 2.4rem; padding: .25rem .4rem; }
 #seat-buttons .drawn-seat { background: #ffd36e; color: #612e1e; font-weight: 800; outline: 2px solid #853d29; }
+#draw-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #352d2680; pointer-events: none; }
+#draw-number { padding: .15em .6em; border: 4px solid #edbb50; border-radius: .3em; background: #fff2c6; color: #612e1e; box-shadow: 0 12px 50px #352d2680; font-size: clamp(4rem, 15vw, 11rem); font-weight: 900; line-height: 1.2; }

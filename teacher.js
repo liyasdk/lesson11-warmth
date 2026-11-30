@@ -13,9 +13,13 @@
     let refreshing = false;
     let deleting = false;
     let drawTimer;
+    let overlayTimer;
     let audio;
     const drawButton = get('draw');
     const drawResult = get('draw-result');
+    const drawMode = get('draw-mode');
+    const resetDraw = get('reset-draw');
+    const drawnSeats = new Set();
     const studentRows = new Map();
     const seatButtons = new Map();
     const detailRow = get('detail-template').content.firstElementChild.cloneNode(true);
@@ -159,7 +163,7 @@
                 }
                 tr.cells[4].textContent = timestamp(student.last_answer);
             }
-            drawButton.disabled = Boolean(drawTimer) || !studentRows.size;
+            updateDrawControls();
             const started = data.filter(row => row.last_answer).length;
             get('summary').textContent = `${started} / ${data.length} 人已作答`;
             status.textContent = `最後更新 ${timestamp(new Date())}（每 5 秒自動更新全班進度）`;
@@ -186,9 +190,31 @@
         }
     }
 
+    function eligibleSeats() {
+        return [...studentRows.keys()].filter(seat => drawMode.value === 'repeat' || !drawnSeats.has(seat));
+    }
+
+    function updateDrawControls() {
+        const exhausted = drawMode.value === 'unique' && studentRows.size > 0 && !eligibleSeats().length;
+        const busy = Boolean(drawTimer || overlayTimer);
+        drawButton.disabled = busy || !eligibleSeats().length;
+        drawMode.disabled = busy;
+        resetDraw.hidden = drawMode.value !== 'unique';
+        resetDraw.disabled = busy || !drawnSeats.size;
+        drawButton.textContent = exhausted ? '本輪已抽完' : '抽座號';
+    }
+
+    drawMode.addEventListener('change', updateDrawControls);
+    resetDraw.addEventListener('click', () => {
+        drawnSeats.clear();
+        for (const button of seatButtons.values()) button.classList.remove('drawn-seat');
+        drawResult.hidden = true;
+        updateDrawControls();
+    });
+
     drawButton.addEventListener('click', () => {
-        const seats = [...studentRows.keys()];
-        if (!authorized || drawTimer || !seats.length) return;
+        const seats = eligibleSeats();
+        if (!authorized || drawTimer || overlayTimer || !seats.length) return;
         const sample = () => seats[Math.floor(Math.random() * seats.length)];
         const winner = sample();
         try {
@@ -201,6 +227,8 @@
             audio = null;
         }
         drawButton.disabled = true;
+        drawMode.disabled = true;
+        resetDraw.disabled = true;
         drawResult.hidden = false;
         for (const button of seatButtons.values()) button.classList.remove('drawn-seat');
         drawResult.className = 'rolling';
@@ -216,11 +244,20 @@
             }
             clearInterval(drawTimer);
             drawTimer = undefined;
-            drawButton.disabled = !studentRows.size;
+            drawnSeats.add(winner);
             drawResult.className = 'winner';
             drawResult.textContent = `抽中 ${winner} 號！`;
             seatButtons.get(winner)?.classList.add('drawn-seat');
             drawResult.setAttribute('aria-busy', 'false');
+            clearTimeout(overlayTimer);
+            get('draw-number').textContent = `${winner} 號`;
+            get('draw-overlay').hidden = false;
+            overlayTimer = setTimeout(() => {
+                overlayTimer = undefined;
+                get('draw-overlay').hidden = true;
+                updateDrawControls();
+            }, 2000);
+            updateDrawControls();
             playNotes([[523, 0, .18], [659, .10, .18], [784, .20, .18], [1047, .31, .36]]);
         }, 110);
     });
@@ -290,7 +327,12 @@
         studentRows.clear();
         clearInterval(drawTimer);
         drawTimer = undefined;
-        drawButton.disabled = true;
+        clearTimeout(overlayTimer);
+        overlayTimer = undefined;
+        get('draw-overlay').hidden = true;
+        drawnSeats.clear();
+        for (const button of seatButtons.values()) button.classList.remove('drawn-seat');
+        updateDrawControls();
         drawResult.hidden = true;
         statistics.update([]);
         dashboard.hidden = true;

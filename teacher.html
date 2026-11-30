@@ -65,10 +65,13 @@
         <aside id="seat-dock" aria-label="座號快捷列">
             <div class="toolbar">
                 <button id="draw" type="button" disabled>抽座號</button>
+                <label>抽籤方式 <select id="draw-mode"><option value="repeat">可重複</option><option value="unique">不重複</option></select></label>
+                <button id="reset-draw" type="button" hidden>開始新一輪</button>
                 <span id="draw-result" role="status" hidden></span>
             </div>
             <div id="seat-buttons"></div>
         </aside>
+        <div id="draw-overlay" aria-hidden="true" hidden><span id="draw-number"></span></div>
     </section>
 </main>
 </body>
