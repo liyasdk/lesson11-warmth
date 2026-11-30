@@ -7,7 +7,9 @@
 <link rel="stylesheet" href="teacher.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="config.js"></script>
-<script defer src="teacher.js?v=original-review-1"></script>
+<script defer src="lesson-rules.js"></script>
+<script defer src="teacher-stats.js"></script>
+<script defer src="teacher.js"></script>
 </head>
 <body>
 <main>
@@ -19,7 +21,7 @@
     <section id="login-panel">
         <h2>教師登入</h2>
         <form id="login">
-            <input id="email" type="hidden" value="teacher@lesson11.example.com">
+            <label>電子郵件 <input id="email" type="email" required autocomplete="username"></label>
             <label>密碼 <input id="password" type="password" required autocomplete="current-password"></label>
             <button>登入</button>
         </form>
@@ -27,18 +29,48 @@
     <section id="dashboard" hidden>
         <div class="toolbar">
             <h2>全班作答進度</h2>
+            <button id="show-stats" type="button" aria-expanded="false" aria-controls="stats-panel">選項統計</button>
+            <a href="./?test=100">用 100 號測試</a>
             <button id="refresh" type="button">更新</button>
             <button id="logout" type="button">登出</button>
         </div>
         <p id="summary"></p>
+        <section id="stats-panel" hidden>
+            <h2>每題選項統計</h2>
+            <div class="toolbar">
+                <label>題目 <select id="stats-question"></select></label>
+                <label>圖表 <select id="stats-style"><option value="bar">長條圖</option><option value="pie">圓餅圖</option></select></label>
+            </div>
+            <p id="stats-count"></p>
+            <div id="stats-pie" aria-hidden="true" hidden></div>
+            <ul id="stats-options"></ul>
+        </section>
+        <section aria-labelledby="ranking-heading">
+            <h2 id="ranking-heading">金幣前三名</h2>
+            <p id="ranking-empty">目前尚無作答。</p>
+            <ol id="coin-ranking"></ol>
+        </section>
+        <p>點選座號即可在該列下方查看作答明細。</p>
         <div class="table-wrap"><table>
             <thead><tr><th scope="col">座號</th><th scope="col">任務一</th><th scope="col">任務二</th><th scope="col">任務三</th><th scope="col">最後作答</th></tr></thead>
             <tbody id="rows"></tbody>
         </table></div>
-        <h2 id="detail-title">作答明細</h2>
-        <p>點選座號，可在學生原本的題目版面查看作答。</p>
-        <ol id="details"></ol>
-        <button id="more" type="button" hidden>載入較早的作答</button>
+        <template id="detail-template">
+            <tr class="detail-row"><td colspan="5">
+                <h3 id="detail-title">作答明細</h3>
+                <p id="detail-status" role="status"></p>
+                <ol id="details"></ol>
+                <button id="more" type="button" hidden>載入較早的作答</button>
+                <button id="clear" type="button" disabled>刪除作答資料</button>
+            </td></tr>
+        </template>
+        <aside id="seat-dock" aria-label="座號快捷列">
+            <div class="toolbar">
+                <button id="draw" type="button" disabled>抽座號</button>
+                <span id="draw-result" role="status" hidden></span>
+            </div>
+            <div id="seat-buttons"></div>
+        </aside>
     </section>
 </main>
 </body>

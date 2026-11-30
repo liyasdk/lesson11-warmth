@@ -1,110 +1,104 @@
 (() => {
     const client = window.lessonClient;
-    const roster = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,21,23,24,25,26,27,28];
     const form = document.getElementById('join-class');
-    const status = document.getElementById('class-status');
-    const key = 'lesson11-student-v1';
-    let student = null;
-    let queue = [];
+    const input = document.getElementById('class-code');
+    const submit = form.querySelector('button');
+    const key = 'lesson11-seat-session-v2';
+    const params = new URLSearchParams(location.search);
+    const test = params.get('test') === '100';
+    window.lessonTest = test;
+    let session = {};
+    if (!test) {
+        try { session = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch {}
+    }
+    let seat = test ? 100 : session.seat;
+    const queue = session.queue || [];
+    const answers = new Map(session.answers || []);
     let syncing = false;
-    try {
-        ({ student = null, queue = [] } = JSON.parse(sessionStorage.getItem(key) || '{}'));
-    } catch { /* The page can still be used without storage. */ }
-    const teacher = form.querySelector('a');
-    const heading = document.createElement('p');
-    heading.className = 'w-full font-bold';
-    heading.textContent = '請點選自己的座號';
-    const seats = document.createElement('div');
-    seats.className = 'grid w-full grid-cols-6 gap-2 sm:grid-cols-8 md:grid-cols-12';
-    form.replaceChildren(heading, seats, teacher);
-    const banner = document.createElement('small');
-    banner.setAttribute('role', 'status');
-    document.querySelector('nav').after(banner);
+
+    for (const number of lessonSeats) input.add(new Option(number, number));
+    input.add(new Option('100 號（測試）', '100'));
+    input.value = test ? '' : seat || '';
+    if (test) {
+        form.style.display = 'none';
+        document.getElementById('finish-test').hidden = false;
+        document.getElementById('finish-test').onclick = () => location.replace(
+            params.get('from') === 'student' ? './' : 'teacher.html'
+        );
+        addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+    }
 
     function show(message) {
-        status.textContent = banner.textContent = message;
+        document.getElementById('class-status').textContent = message;
+        document.getElementById('student-sync').textContent = message;
     }
+
     function persist() {
-        try { sessionStorage.setItem(key, JSON.stringify({ student, queue })); }
-        catch { /* Pending answers remain in memory. */ }
+        if (test) return;
+        try {
+            sessionStorage.setItem(key, JSON.stringify({ seat, queue, answers: [...answers] }));
+        } catch {}
     }
-    function updateButtons() {
-        for (const button of seats.children) {
-            const selected = Number(button.dataset.seat) === student?.seat;
-            button.setAttribute('aria-pressed', String(selected));
-            button.classList.toggle('ring-4', selected);
-            button.classList.toggle('ring-amber-400', selected);
-            button.disabled = !client || syncing;
-        }
-    }
+
     async function sync() {
-        if (!client || !student || syncing || !queue.length) return;
+        if (!client || !seat || test || syncing || !queue.length) return;
         syncing = true;
-        updateButtons();
+        submit.disabled = true;
         try {
             while (queue.length) {
-                const { error } = student.code
-                    ? await client.rpc('lesson11_submit', { p_code: student.code, p_event: queue[0] })
-                    : await client.rpc('lesson11_submit_seat', { p_seat: student.seat, p_event: queue[0] });
+                const { error } = await client.rpc('lesson11_submit_seat', {
+                    p_seat: seat, p_event: queue[0]
+                });
                 if (error) throw error;
                 queue.shift();
                 persist();
             }
-            const seat = student.seat;
-            student = roster.includes(seat) ? { seat } : null;
-            persist();
-            show(student ? '座號 ' + seat + '｜作答已同步' : '先前作答已同步。請點選正確座號。');
+            show('座號 ' + seat + '｜作答已同步');
         } catch {
-            show('座號 ' + student.seat + '｜' + queue.length + ' 筆待同步，請保持此分頁開啟');
+            show('座號 ' + seat + '｜' + queue.length + ' 筆待同步，請保持此分頁開啟');
         } finally {
             syncing = false;
-            updateButtons();
+            submit.disabled = false;
         }
     }
-    for (const seat of roster) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.seat = seat;
-        button.className = 'tap-btn min-h-12 rounded-xl bg-[#265675] p-2 font-bold text-white';
-        button.textContent = seat;
-        button.setAttribute('aria-label', '座號 ' + seat);
-        button.addEventListener('click', () => {
-            if (student?.seat === seat) return;
-            if (queue.length) {
-                show('請先等作答同步完成，再切換座號。');
-                return;
-            }
-            const switching = student !== null;
-            student = { seat };
-            persist();
-            if (switching) location.reload();
-            else {
-                updateButtons();
-                show('座號 ' + seat + '｜可以開始答題');
-            }
-        });
-        seats.append(button);
-    }
-    window.recordAnswer = (kind, task, item, payload) => {
-        if (!client) return;
-        if (!student || !roster.includes(student.seat)) {
-            show('請回大廳點選自己的座號，再開始作答。');
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (test || syncing || queue.length) return;
+        const next = Number(input.value);
+        if (next === 100) {
+            location.assign('./?test=100&from=student');
             return;
         }
-        queue.push({ id: crypto.randomUUID(), kind, task, item, payload });
+        if (!lessonSeats.includes(next)) return;
+        const changed = seat !== next;
+        seat = next;
+        if (changed) answers.clear();
+        persist();
+        if (changed) location.reload();
+    });
+
+    window.requireLessonSeat = () => {
+        if (seat) return true;
+        switchGameView('hub');
+        input.focus();
+        show('請先選擇座號並加入課堂。');
+        return false;
+    };
+    window.lessonAnswers = answers;
+    window.recordAnswer = (kind, task, item, payload) => {
+        if (!seat) return;
+        const event = { id: crypto.randomUUID(), kind, task, item, payload };
+        answers.set([kind, task, item].join(':'), event);
+        if (client && !test) queue.push(event);
         persist();
         void sync();
     };
-    if (student && !queue.length) {
-        student = roster.includes(student.seat) ? { seat: student.seat } : null;
-        persist();
-    }
-    updateButtons();
-    if (!client) show('目前為練習模式，教師同步尚未設定。');
-    else if (student) {
-        show('座號 ' + student.seat + '｜可以開始答題');
-        void sync();
-    } else show('請先點選座號，老師才會收到之後的作答。');
+
+    show(test ? '100 號｜教師測試，離開即自動清除' : seat
+        ? '座號 ' + seat + (client ? '｜已加入課堂' : '｜本機練習，作答未上傳')
+        : '請先選擇座號並加入課堂。');
     addEventListener('online', sync);
     setInterval(sync, 5000);
+    void sync();
 })();

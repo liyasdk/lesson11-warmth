@@ -11,6 +11,14 @@
     let detailRequest = 0;
     let authorized = false;
     let refreshing = false;
+    let deleting = false;
+    let drawTimer;
+    let audio;
+    const drawButton = get('draw');
+    const drawResult = get('draw-result');
+    const studentRows = new Map();
+    const seatButtons = new Map();
+    const detailRow = get('detail-template').content.firstElementChild.cloneNode(true);
 
     if (!client) {
         status.textContent = '教師後台尚未設定 Supabase。';
@@ -25,192 +33,60 @@
         return el;
     }
 
-    let reviewTemplate;
-    function loadReviewTemplate() {
-        if (!reviewTemplate) {
-            reviewTemplate = fetch('./index.html').then(response => {
-                if (!response.ok) throw new Error('Unable to load lesson');
-                return response.text();
-            }).then(html => {
-                const lesson = new DOMParser().parseFromString(html, 'text/html');
-                lesson.querySelectorAll('script[src]').forEach(script => {
-                    const src = script.getAttribute('src');
-                    if (/student[.]js|config[.]js|@supabase/.test(src)) script.remove();
-                });
-                const guard = lesson.createElement('script');
-                guard.textContent = 'window.recordAnswer = () => {};';
-                lesson.head.append(guard);
-                return '<!doctype html>' + lesson.documentElement.outerHTML;
-            }).catch(error => { reviewTemplate = null; throw error; });
-        }
-        return reviewTemplate;
+    const statistics = createLessonStatistics(get, append);
+    for (const seat of lessonSeats) {
+        const button = append(get('seat-buttons'), 'button', seat);
+        button.type = 'button';
+        button.setAttribute('aria-label', `查看 ${seat} 號作答`);
+        button.addEventListener('click', () => {
+            void details(seat);
+            studentRows.get(seat)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        });
+        seatButtons.set(seat, button);
     }
 
-    function originalAnswer(frame, row) {
-        const win = frame.contentWindow;
-        const doc = frame.contentDocument;
-        const find = id => doc.getElementById(id);
-        const p = row.payload;
-        let panel;
-        if (row.kind === 'choice') {
-            const task = Number(row.task);
-            const question = Number(row.item);
-            const limit = task === 3 ? 5 : 4;
-            if (!Number.isInteger(question) || question < 1 || question > limit) return null;
-            const dual = task === 3;
-            if (dual) win.restartDualQuiz();
-            else win.startTaskCompQuiz(task);
-            for (let index = 1; index < question; index++) {
-                if (dual) win.nextDualQuestion();
-                else win.nextTaskCompQ(task);
-            }
-            const options = find(dual ? 'optionsContainer' : 'g' + task + '-compOptions');
-            const title = find(dual ? 'questionTitle' : 'g' + task + '-compQTitle');
-            if (title.textContent.trim() !== String(p.question).trim()) return null;
-            const buttons = [...options.querySelectorAll('button')];
-            const chosen = buttons.find(button => button.textContent.trim().replace(/^[A-D][.] */,'') === p.answer);
-            if (!chosen) return null;
-            chosen.click();
-            chosen.style.outline = '3px solid ' + (p.correct ? '#15803d' : '#b45309');
-            chosen.textContent += p.correct ? '　✓ 學生作答' : '　✗ 學生作答';
-            panel = find(dual ? 'quizCardContainer' : 'g' + task + '-compQuiz').cloneNode(true);
-            panel.querySelectorAll('[id]').forEach(node => {
-                if (/compNextBtn|nextStageBtn/.test(node.id)) node.remove();
-            });
-        } else if (row.kind === 'classification' && [1, 2].includes(row.task)) {
-            win.resetSingleGame(row.task);
-            const root = find('g' + row.task + '-main');
-            const cards = [...root.querySelectorAll('.clue-card')];
-            const boxes = [...root.querySelectorAll('.cat-box')];
-            for (const item of p.placements || []) {
-                const card = cards.find(node => node.textContent.trim() === item?.text);
-                const box = boxes.find(node => node.dataset.category === item?.category);
-                if (!card || !box) continue;
-                box.querySelector('.target-slot').append(card);
-                const correct = item.category === item.expected;
-                card.style.backgroundColor = correct ? '#3e735c' : '#a03535';
-                card.textContent = (correct ? '✓ ' : '✗ ') + card.textContent;
-            }
-            find('g' + row.task + '-score').textContent = p.correct + ' / 10';
-            find('g' + row.task + '-feedback').textContent = '第 ' + p.attempt + ' 次驗證｜本次放錯 ' + p.incorrect + ' 張';
-            panel = root.cloneNode(true);
-            panel.querySelectorAll('button').forEach(button => button.remove());
-        } else if (row.kind === 'reflection') {
-            panel = find('reflectionInput').closest('.rounded-2xl.border-2').cloneNode(true);
-            panel.querySelectorAll('input, button, label + span, #savedReflectionCoinTag + span').forEach(node => node.remove());
-            panel.querySelector('#savedReflectionDisplay').classList.remove('hidden');
-            panel.querySelector('#savedReflectionQuote').textContent = String(p.answer ?? '');
-            panel.querySelector('#savedReflectionCoinTag').textContent = '三關累計總金幣：' + p.coins + ' 枚';
-        }
-        if (!panel) return null;
-        panel.classList.remove('hidden');
-        panel.classList.add('flex', 'flex-col');
-        for (const node of [panel, ...panel.querySelectorAll('*')]) {
-            node.removeAttribute('id');
-            for (const attribute of [...node.attributes]) {
-                if (attribute.name.startsWith('on')) node.removeAttribute(attribute.name);
-            }
-            if (node.tagName === 'BUTTON') {
-                node.disabled = true;
-                node.classList.remove('opacity-60');
-            }
-        }
-        return panel;
+    function closeDetails() {
+        studentRows.get(activeSeat)?.querySelector('button').setAttribute('aria-expanded', 'false');
+        activeSeat = null;
+        detailRequest++;
+        detailRow.remove();
     }
 
-    async function showOriginalAnswers(list, entries, request) {
-        const frame = document.createElement('iframe');
-        frame.title = '學生原版作答畫面';
-        frame.hidden = true;
-        frame.style.cssText = 'width:100%;height:360px;border:1px solid #dfd1bc;border-radius:1rem';
-        const shell = document.createElement('li');
-        shell.style.cssText = 'list-style:none;white-space:normal';
-        const loading = append(shell, 'p', '正在載入學生原版作答畫面…');
-        list.prepend(shell);
-        try {
-            const template = await loadReviewTemplate();
-            if (!authorized || request !== detailRequest || !shell.isConnected) return;
-            frame.addEventListener('load', () => {
-                if (!authorized || request !== detailRequest || !shell.isConnected) return;
-                try {
-                    const doc = frame.contentDocument;
-                    const source = [...doc.body.children];
-                    const sheet = doc.createElement('main');
-                    sheet.className = 'w-full max-w-6xl flex flex-col gap-4';
-                    const recent = new Set();
-                    for (const row of entries) {
-                        const cardKey = [row.task, row.kind, row.item].join(':');
-                        let panel;
-                        try { panel = originalAnswer(frame, row); }
-                        catch { panel = null; }
-                        if (!panel) continue;
-                        const article = doc.createElement(recent.has(cardKey) ? 'details' : 'article');
-                        const label = doc.createElement(recent.has(cardKey) ? 'summary' : 'h2');
-                        label.className = 'text-sm font-bold mb-2';
-                        label.textContent = '任務 ' + row.task + '｜' + timestamp(row.received_at)
-                            + (recent.has(cardKey) ? '｜較早作答' : '');
-                        article.append(label, panel);
-                        sheet.append(article);
-                        recent.add(cardKey);
-                    }
-                    if (!sheet.children.length) throw new Error('No matching lesson panels');
-                    source.forEach(node => { node.style.display = 'none'; });
-                    doc.body.append(sheet);
-                    frame.hidden = false;
-                    loading.remove();
-                    const resize = () => { frame.style.height = sheet.scrollHeight + 48 + 'px'; };
-                    new ResizeObserver(resize).observe(sheet);
-                    resize();
-                    const history = document.createElement('details');
-                    append(history, 'summary', '查看文字作答紀錄');
-                    const records = document.createElement('ol');
-                    [...list.children].filter(node => node !== shell).forEach(node => records.append(node));
-                    history.append(records);
-                    shell.append(history);
-                } catch {
-                    shell.remove();
-                }
-            }, { once: true });
-            frame.srcdoc = template;
-            shell.append(frame);
-        } catch {
-            shell.remove();
+    async function details(seat, more = false, notice = '') {
+        const row = studentRows.get(seat);
+        if (!row || deleting) return;
+        if (activeSeat !== seat) {
+            closeDetails();
+            row.after(detailRow);
+            row.querySelector('button').setAttribute('aria-expanded', 'true');
         }
-    }
-
-    const draw = document.createElement('button');
-    draw.type = 'button';
-    draw.textContent = '抽籤';
-    get('refresh').before(draw);
-    const drawResult = document.createElement('p');
-    drawResult.setAttribute('role', 'status');
-    get('summary').after(drawResult);
-    draw.addEventListener('click', () => {
-        const choices = [...get('rows').querySelectorAll('th button')];
-        if (!choices.length) {
-            drawResult.textContent = '名單載入後即可抽籤。';
-            return;
-        }
-        const selected = choices[Math.floor(Math.random() * choices.length)];
-        drawResult.textContent = '抽中 ' + selected.textContent + ' 號';
-    });
-
-    let answerEntries = [];
-    async function details(seat, more = false) {
         activeSeat = seat;
         const request = ++detailRequest;
         const offset = more ? detailOffset : 0;
+        const list = get('details');
+        const moreButton = get('more');
+        const clearButton = get('clear');
+        get('detail-title').textContent = `座號 ${seat} 的作答明細`;
+        get('detail-status').textContent = '讀取中…';
+        moreButton.disabled = true;
+        clearButton.disabled = true;
+        if (!more) {
+            list.replaceChildren();
+            moreButton.hidden = true;
+        }
         const { data, error } = await client.from('lesson11_events').select('*')
             .eq('seat', seat).order('received_at', { ascending: false })
             .order('id', { ascending: false }).range(offset, offset + 39);
         if (!authorized || request !== detailRequest) return;
-        if (error) { status.textContent = '明細讀取失敗，請再試一次。'; return; }
-        get('detail-title').textContent = `座號 ${seat} 的作答明細`;
-        const list = get('details');
-        list.replaceChildren();
-        answerEntries = more ? [...answerEntries, ...data] : data;
+        moreButton.disabled = false;
+        if (error) {
+            get('detail-status').textContent = '明細讀取失敗，請按「更新」再試一次。';
+            clearButton.disabled = !list.children.length;
+            return;
+        }
+        get('detail-status').textContent = notice;
         if (!data.length && !more) append(list, 'li', '尚無作答');
-        for (const row of answerEntries) {
+        for (const row of data) {
             const p = row.payload;
             const prefix = `${timestamp(row.received_at)}｜任務 ${row.task}`;
             let answer = '';
@@ -222,32 +98,53 @@
                     `${card.text} → ${categories[card.category] || card.category}${card.category === card.expected ? ' ✓' : ' ✗'}`);
                 answer = [`分類第 ${p.attempt} 次｜已答對 ${p.correct}/10 張｜本次錯 ${p.incorrect} 張`, ...lines].join('\n');
             } else {
-                answer = `心得｜${p.answer}\n金幣：${p.coins} 枚`;
+                answer = `心得｜${p.answer}`;
             }
             append(list, 'li', `${prefix}｜${answer}`);
         }
-        if (answerEntries.length) void showOriginalAnswers(list, answerEntries, request);
         detailOffset = offset + data.length;
-        get('more').hidden = data.length < 40;
+        moreButton.hidden = data.length < 40;
+        clearButton.disabled = detailOffset === 0;
     }
 
     async function refresh() {
         if (!authorized || refreshing) return;
         refreshing = true;
         try {
-            const { data, error } = await client.rpc('lesson11_overview');
+            const [overview, latest] = await Promise.all([
+                client.rpc('lesson11_overview'), client.rpc('lesson11_latest_answers')
+            ]);
             if (!authorized) return;
-            if (error) throw error;
+            if (overview.error || latest.error) throw overview.error || latest.error;
+            const data = overview.data.filter(student => lessonSeats.includes(student.seat));
+            statistics.update(latest.data);
             const rows = get('rows');
-            rows.replaceChildren();
+            const seats = new Set(data.map(student => student.seat));
+            for (const [seat, row] of studentRows) {
+                if (seats.has(seat)) continue;
+                if (activeSeat === seat) closeDetails();
+                row.remove();
+                studentRows.delete(seat);
+            }
             for (const student of data) {
-                const tr = document.createElement('tr');
-                const seat = append(append(tr, 'th', ''), 'button', student.seat);
-                seat.type = 'button';
-                seat.addEventListener('click', async () => {
-                    await details(student.seat);
-                    if (activeSeat === student.seat) get('detail-title').scrollIntoView({ block: 'start' });
-                });
+                let tr = studentRows.get(student.seat);
+                if (!tr) {
+                    tr = document.createElement('tr');
+                    const heading = append(tr, 'th', '');
+                    heading.scope = 'row';
+                    const seat = append(heading, 'button', student.seat);
+                    seat.type = 'button';
+                    seat.setAttribute('aria-expanded', 'false');
+                    seat.addEventListener('click', () => {
+                        if (deleting) return;
+                        if (activeSeat === student.seat) closeDetails();
+                        else void details(student.seat);
+                    });
+                    for (let i = 0; i < 4; i++) append(tr, 'td', '');
+                    const next = [...studentRows.keys()].sort((a, b) => a - b).find(seat => seat > student.seat);
+                    rows.insertBefore(tr, studentRows.get(next) ?? null);
+                    studentRows.set(student.seat, tr);
+                }
                 for (const task of [1, 2, 3]) {
                     const progress = student.tasks[String(task)];
                     let label = '未作答';
@@ -258,11 +155,11 @@
                         if (progress.reflection) sections.push('已寫心得');
                         label = sections.join(' · ');
                     }
-                    append(tr, 'td', label);
+                    tr.cells[task].textContent = label;
                 }
-                append(tr, 'td', timestamp(student.last_answer));
-                rows.append(tr);
+                tr.cells[4].textContent = timestamp(student.last_answer);
             }
+            drawButton.disabled = Boolean(drawTimer) || !studentRows.size;
             const started = data.filter(row => row.last_answer).length;
             get('summary').textContent = `${started} / ${data.length} 人已作答`;
             status.textContent = `最後更新 ${timestamp(new Date())}（每 5 秒自動更新全班進度）`;
@@ -272,6 +169,91 @@
             refreshing = false;
         }
     }
+
+    function playNotes(notes) {
+        if (!audio || audio.state !== 'running') return;
+        const start = audio.currentTime;
+        for (const [frequency, delay, duration] of notes) {
+            const tone = audio.createOscillator();
+            const volume = audio.createGain();
+            tone.frequency.value = frequency;
+            volume.gain.setValueAtTime(.001, start + delay);
+            volume.gain.exponentialRampToValueAtTime(.16, start + delay + .012);
+            volume.gain.exponentialRampToValueAtTime(.001, start + delay + duration);
+            tone.connect(volume).connect(audio.destination);
+            tone.start(start + delay);
+            tone.stop(start + delay + duration);
+        }
+    }
+
+    drawButton.addEventListener('click', () => {
+        const seats = [...studentRows.keys()];
+        if (!authorized || drawTimer || !seats.length) return;
+        const sample = () => seats[Math.floor(Math.random() * seats.length)];
+        const winner = sample();
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+                audio ??= new AudioContext();
+                void audio.resume().catch(() => {});
+            }
+        } catch {
+            audio = null;
+        }
+        drawButton.disabled = true;
+        drawResult.hidden = false;
+        for (const button of seatButtons.values()) button.classList.remove('drawn-seat');
+        drawResult.className = 'rolling';
+        drawResult.setAttribute('aria-busy', 'true');
+        const animate = () => { drawResult.textContent = `抽籤中… ${sample()} 號`; };
+        animate();
+        let tick = 0;
+        drawTimer = setInterval(() => {
+            if (++tick < 12) {
+                animate();
+                playNotes([[300 + tick * 28, 0, .085]]);
+                return;
+            }
+            clearInterval(drawTimer);
+            drawTimer = undefined;
+            drawButton.disabled = !studentRows.size;
+            drawResult.className = 'winner';
+            drawResult.textContent = `抽中 ${winner} 號！`;
+            seatButtons.get(winner)?.classList.add('drawn-seat');
+            drawResult.setAttribute('aria-busy', 'false');
+            playNotes([[523, 0, .18], [659, .10, .18], [784, .20, .18], [1047, .31, .36]]);
+        }, 110);
+    });
+
+    detailRow.querySelector('#more').addEventListener('click', () => void details(activeSeat, true));
+    detailRow.querySelector('#clear').addEventListener('click', async () => {
+        const seat = activeSeat;
+        if (!authorized || deleting || seat === null) return;
+        if (!window.confirm(`確定刪除 ${seat} 號的全部作答、訂正與心得？刪除後無法復原。`)) return;
+        const button = get('clear');
+        const more = get('more');
+        const message = get('detail-status');
+        deleting = true;
+        button.disabled = true;
+        more.disabled = true;
+        message.textContent = '刪除中…';
+        let deleted = false;
+        try {
+            const { error } = await client.from('lesson11_events').delete().eq('seat', seat);
+            if (error) throw error;
+            deleted = true;
+        } catch {
+            message.textContent = '刪除失敗，請確認後端已啟用教師刪除權限及網路連線。';
+            button.disabled = false;
+            more.disabled = false;
+        } finally {
+            deleting = false;
+        }
+        if (deleted && authorized && activeSeat === seat) {
+            void details(seat, false, '作答資料已刪除。');
+            void refresh();
+        }
+    });
 
     async function authorize(user) {
         const { data, error } = await client.from('lesson11_teachers')
@@ -303,13 +285,14 @@
     });
     get('logout').addEventListener('click', async () => {
         authorized = false;
-        activeSeat = null;
-        drawResult.textContent = '';
-        answerEntries = [];
+        closeDetails();
         get('rows').replaceChildren();
-        get('details').replaceChildren();
-        get('detail-title').textContent = '作答明細';
-        get('more').hidden = true;
+        studentRows.clear();
+        clearInterval(drawTimer);
+        drawTimer = undefined;
+        drawButton.disabled = true;
+        drawResult.hidden = true;
+        statistics.update([]);
         dashboard.hidden = true;
         get('login-panel').hidden = false;
         const { error } = await client.auth.signOut();
@@ -319,7 +302,6 @@
         void refresh();
         if (activeSeat !== null) void details(activeSeat);
     });
-    get('more').addEventListener('click', () => void details(activeSeat, true));
     setInterval(refresh, 5000);
     client.auth.getSession().then(({ data }) => {
         if (data.session) void authorize(data.session.user);

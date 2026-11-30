@@ -1,0 +1,189 @@
+
+const lessonTimers = new Map();
+const lessonChoiceIndices = [0, 0, 0, 0];
+const byId = id => document.getElementById(id);
+
+function runLessonTimer(id, finish) {
+    const previous = lessonTimers.get(id);
+    if (previous) clearInterval(previous.interval);
+    const timer = { expires: Date.now() + 90000, done: false };
+    lessonTimers.set(id, timer);
+    const display = byId(id);
+    function tick() {
+        const remaining = Math.max(0, Math.ceil((timer.expires - Date.now()) / 1000));
+        display.textContent = remaining
+            ? '剩餘 ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0')
+            : '倒數結束';
+        if (remaining || timer.done) return;
+        timer.done = true;
+        clearInterval(timer.interval);
+        finish();
+    }
+    timer.interval = setInterval(tick, 200);
+    tick();
+}
+
+function updateAllCoinsSummary() {
+    const totals = lessonCoinTotals(lessonAnswers);
+    const total = totals.reduce((sum, value) => sum + value, 0);
+    for (const id of ['globalTotalCoinsDisplay', 'modalGrandCoins', 'summaryGrandTotalCoins']) {
+        byId(id).textContent = total;
+    }
+    for (const task of [1, 2, 3]) {
+        for (const id of ['hub-g' + task + '-badge', 'modalG' + task + 'Coin', 'summaryG' + task + 'Coins']) {
+            byId(id).textContent = '🪙 ' + totals[task] + ' 枚';
+        }
+    }
+    byId('savedReflectionCoinTag').textContent = '🪙 三關累計總金幣：' + total + ' 枚';
+    byId('modalCheerText').textContent = '每題符合基本作答條件可得 1 枚金幣。';
+}
+
+function renderLessonChoice(task, index) {
+    lessonChoiceIndices[task] = index;
+    const dual = task === 3;
+    const prefix = 'g' + task + '-comp';
+    const questions = dual ? dualQuizQuestions : taskCompQuestions[task];
+    const question = questions[index];
+    const title = question.q || question.question;
+    const options = byId(dual ? 'optionsContainer' : prefix + 'Options');
+    const message = byId(dual ? 'quizFeedbackTitle' : prefix + 'FbTitle');
+    const next = byId(dual ? 'nextStageBtn' : prefix + 'NextBtn');
+    const progress = '第 ' + (index + 1) + ' / ' + questions.length + ' 題';
+    byId(dual ? 'quizProgressBadge' : prefix + 'Badge').textContent = progress;
+    byId(dual ? 'questionTitle' : prefix + 'QTitle').textContent = title;
+    message.textContent = '選好答案後，請等倒數結束。';
+    byId(dual ? 'quizFeedbackDetail' : prefix + 'FbDetail').textContent = '';
+    next.disabled = true;
+    next.textContent = index < questions.length - 1 ? '下一題' : dual ? '查看金幣總結' : '進入句子分類';
+
+    if (dual) {
+        byId('quizProgressBar').style.width = ((index + 1) / questions.length * 100) + '%';
+        byId('stageTag').textContent = question.tag;
+        byId('stageTag').className = question.tagColor + ' text-white rounded-full px-3 py-1 font-bold';
+        byId('questionEvidenceBox').replaceChildren(...[question.evidenceA, question.evidenceB].map(text => {
+            const paragraph = document.createElement('p');
+            paragraph.innerHTML = text;
+            paragraph.className = 'rounded-xl bg-white p-3';
+            return paragraph;
+        }));
+    }
+
+    const correct = question.correct ?? question.correctIndex;
+    const shuffled = question.options.map((raw, option) => ({ answer: cleanOption(raw), option }));
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const item = String(index + 1);
+    const saved = lessonAnswers.get('choice:' + task + ':' + item);
+    let selected = shuffled.find(entry => entry.answer === saved?.payload.answer);
+    options.replaceChildren();
+    function markSelection() {
+        Array.from(options.children).forEach((button, i) => {
+            const chosen = shuffled[i] === selected;
+            button.setAttribute('aria-pressed', String(chosen));
+            button.style.backgroundColor = chosen ? '#e1efe8' : '';
+            button.style.borderColor = chosen ? '#42775d' : '';
+        });
+    }
+    shuffled.forEach((entry, displayIndex) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tap-btn rounded-2xl border-2 border-[#dfd0b8] bg-white p-4 text-left font-bold';
+        button.textContent = 'ABCD'[displayIndex] + '. ' + entry.answer;
+        button.onclick = () => {
+            if (Date.now() >= lessonTimers.get('timer-' + task).expires) return;
+            selected = entry;
+            markSelection();
+            message.textContent = '已選答案，倒數結束前可更改。';
+        };
+        options.append(button);
+    });
+    markSelection();
+    runLessonTimer('timer-' + task, () => {
+        for (const button of options.children) button.disabled = true;
+        if (selected) {
+            recordAnswer('choice', task, item, {
+                question: title, answer: selected.answer, correct: selected.option === correct, total: questions.length
+            });
+            updateAllCoinsSummary();
+        }
+        message.textContent = selected ? '已收卷，獲得 1 枚金幣。' : '本題未作答。';
+        next.disabled = false;
+    });
+}
+
+function nextTaskCompQ(task) {
+    advanceLessonChoice(task);
+}
+
+function nextDualQuestion() {
+    advanceLessonChoice(3);
+}
+
+function advanceLessonChoice(task) {
+    const timer = lessonTimers.get('timer-' + task);
+    if (!timer?.done || timer.advanced) return;
+    timer.advanced = true;
+    const index = lessonChoiceIndices[task] + 1;
+    const questions = task === 3 ? dualQuizQuestions : taskCompQuestions[task];
+    if (index < questions.length) {
+        renderLessonChoice(task, index);
+    } else if (task === 3) {
+        byId('quizCardContainer').classList.add('hidden');
+        byId('quizSummaryContainer').classList.remove('hidden');
+        byId('quizSummaryContainer').classList.add('flex');
+        byId('reflectionInput').value = lessonAnswers.get('reflection:3:心得')?.payload.answer || '';
+        runLessonTimer('reflection-timer', () => {
+            byId('reflectionInput').readOnly = true;
+            saveReflection();
+        });
+    } else {
+        byId('g' + task + '-compQuiz').classList.add('hidden');
+        byId('g' + task + '-compQuiz').classList.remove('flex');
+        byId('g' + task + '-main').classList.remove('hidden');
+        byId('g' + task + '-main').classList.add('flex');
+        resetSingleGame(task);
+        const saved = lessonAnswers.get('classification:' + task + ':分類')?.payload.placements;
+        for (const entry of Array.isArray(saved) ? saved : []) {
+            const card = singleGameCards[task].find(item => item.id === entry?.id || item.text === entry?.text);
+            if (!card || !Object.hasOwn(lessonCategories, entry?.category)) continue;
+            document.querySelector('.cat-box[data-game="' + task + '"][data-category="' +
+                entry.category + '"] .target-slot').append(byId(card.id));
+        }
+        runLessonTimer('classification-timer-' + task, () => finishClassification(task));
+    }
+}
+
+function finishClassification(task) {
+    singleState[task].classificationDone = true;
+    clearCardSelection(task);
+    byId('shuffle-' + task).disabled = true;
+    const placements = singleGameCards[task].flatMap(card => {
+        const category = byId(card.id).closest('.cat-box')?.dataset.category;
+        return category ? [{ id: card.id, text: card.text, category, expected: card.target }] : [];
+    });
+    const correct = placements.filter(card => card.category === card.expected).length;
+    if (placements.length || lessonAnswers.has('classification:' + task + ':分類')) {
+        recordAnswer('classification', task, '分類', {
+            placements, correct, incorrect: placements.length - correct, attempt: 1, total: 10
+        });
+    }
+    const coins = placements.filter(card =>
+        (card.category === 'distractor') === (card.expected === 'distractor')).length;
+    byId('g' + task + '-feedback').textContent = '已收卷。完成 ' + placements.length +
+        ' 張卡片，獲得 ' + coins + ' 枚金幣。';
+    byId('g' + task + '-score').textContent = placements.length + ' / 10';
+    byId('g' + task + '-coin').textContent = '🪙 ' + coins;
+    byId('classification-next-' + task).hidden = false;
+    updateAllCoinsSummary();
+}
+
+function saveReflection() {
+    const answer = byId('reflectionInput').value.trim();
+    if (answer) recordAnswer('reflection', 3, '心得', { answer });
+    updateAllCoinsSummary();
+    byId('savedReflectionQuote').textContent = answer ? '我的溫暖新定義：「' + answer + '」' : '本題未填寫心得。';
+    byId('savedReflectionDisplay').classList.remove('hidden');
+}
+
