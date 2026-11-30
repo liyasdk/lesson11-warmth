@@ -1,7 +1,6 @@
 
 function createLessonStatistics(get, append) {
     const picker = get('stats-question');
-    const chartStyle = get('stats-style');
     const panel = get('stats-panel');
     const colors = ['#246a62', '#9f512e', '#445dab', '#774784', '#94630e'];
     let submissions = new Map();
@@ -16,7 +15,6 @@ function createLessonStatistics(get, append) {
         if (panel.hidden) return;
         const question = lessonQuestions[Number(picker.value)];
         const list = get('stats-options');
-        const pie = get('stats-pie');
         const groups = new Map(question.options.map(option => [option, []]));
         for (const [seat, answers] of submissions) {
             const { task, kind, item } = question;
@@ -30,30 +28,18 @@ function createLessonStatistics(get, append) {
         const total = Array.from(groups.values()).reduce((sum, seats) => sum + seats.length, 0);
         get('stats-count').textContent = '已作答 ' + total + ' 人，未作答 ' + (lessonSeats.length - total) + ' 人';
         list.replaceChildren();
-        const slices = [];
-        let angle = 0;
         for (const [index, [option, seats]] of Array.from(groups).entries()) {
             const label = question.kind === 'choice' ? option : lessonCategories[option];
             const row = append(list, 'li', '');
             row.style.setProperty('--option-color', colors[index]);
             append(row, 'strong', label + '（' + seats.length + ' 人）');
             const share = total ? seats.length / total : 0;
-            if (chartStyle.value === 'bar') {
-                const track = append(row, 'div', '');
-                track.className = 'chart-track';
-                track.setAttribute('aria-hidden', 'true');
-                append(track, 'div', '').style.width = share * 100 + '%';
-            }
+            const track = append(row, 'div', '');
+            track.className = 'chart-track';
+            track.setAttribute('aria-hidden', 'true');
+            append(track, 'div', '').style.width = share * 100 + '%';
             append(row, 'p', seats.length ? '座號 ' + seats.sort((a, b) => a - b).join('、') : '目前無人選擇');
-            if (share) {
-                const end = angle + share * 360;
-                slices.push(colors[index] + ' ' + angle + 'deg ' + end + 'deg');
-                angle = end;
-            }
         }
-        pie.hidden = chartStyle.value !== 'pie' || !total;
-        pie.style.background = slices.length > 1 ? 'conic-gradient(' + slices.join(', ') + ')' :
-            slices.length ? slices[0].split(' ')[0] : '';
     }
 
     function update(events) {
@@ -85,7 +71,6 @@ function createLessonStatistics(get, append) {
         }
     });
     picker.addEventListener('change', renderChart);
-    chartStyle.addEventListener('change', renderChart);
     return { update };
 }
 
