@@ -750,9 +750,7 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap justify-center gap-3">
-                    <button onclick="switchGameView('hub')" class="tap-btn bg-[#6b8e78] text-white font-bold px-6 py-3 rounded-2xl text-sm md:text-base">🏠 返回任務大廳</button>
-                </div>
+                <p id="reflection-success" class="hidden rounded-2xl bg-[#6b8e78] px-6 py-3 text-center font-bold text-white" role="status">恭喜你闖關成功。</p>
             </section>
         </div>
     </section>
@@ -834,7 +832,7 @@
     <script src="config.js"></script>
     <script src="lesson-rules.js?v=coins"></script>
     <script src="student.js?v=seat-order"></script>
-    <script src="timed-activities.js?v=reflection-page"></script>
+    <script src="timed-activities.js?v=reflection-success"></script>
     <script>
         // 1. 課文原文資料庫
         const textAData = [

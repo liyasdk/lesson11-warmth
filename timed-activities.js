@@ -212,5 +212,6 @@ function saveReflection(answer, characterCount) {
         ? '已送出：我覺得溫暖是' + answer
         : '時間到。填寫少於 6 個中文字，本次未送出。';
     byId('savedReflectionDisplay').classList.remove('hidden');
+    if (valid) byId('reflection-success').classList.remove('hidden');
 }
 
