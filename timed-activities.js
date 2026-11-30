@@ -137,11 +137,8 @@ function advanceLessonChoice(task) {
         byId('quizCardContainer').classList.add('hidden');
         byId('quizSummaryContainer').classList.remove('hidden');
         byId('quizSummaryContainer').classList.add('flex');
-        byId('reflectionInput').value = lessonAnswers.get('reflection:3:心得')?.payload.answer || '';
-        runLessonTimer('reflection-timer', 90, () => {
-            byId('reflectionInput').readOnly = true;
-            saveReflection();
-        });
+        updateAllCoinsSummary();
+        byId('quiz-summary-title').focus();
     } else {
         byId('g' + task + '-compQuiz').classList.add('hidden');
         byId('g' + task + '-compQuiz').classList.remove('flex');
@@ -182,11 +179,38 @@ function finishClassification(task) {
     updateAllCoinsSummary();
 }
 
-function saveReflection() {
-    const answer = byId('reflectionInput').value.trim();
-    if (answer) recordAnswer('reflection', 3, '心得', { answer });
+function startLessonReflection() {
+    const summary = byId('quizSummaryContainer');
+    if (summary.classList.contains('hidden') || lessonTimers.has('reflection-timer')) return;
+    const page = byId('reflectionPage');
+    const input = byId('reflectionInput');
+    const count = byId('reflection-count');
+    const chineseCharacters = () => (input.value.match(/\p{Script=Han}/gu) || []).length;
+    const updateCount = () => { count.textContent = '已寫 ' + chineseCharacters() + ' 個中文字'; };
+
+    summary.classList.remove('flex');
+    summary.classList.add('hidden');
+    page.classList.remove('hidden');
+    page.classList.add('flex');
+    input.value = (lessonAnswers.get('reflection:3:心得')?.payload.answer || '')
+        .replace(/^我覺得溫暖是[：:，、\s]*/, '');
+    input.addEventListener('input', updateCount);
+    updateCount();
+    byId('reflection-title').focus();
+
+    runLessonTimer('reflection-timer', 180, () => {
+        input.readOnly = true;
+        saveReflection(input.value.trim(), chineseCharacters());
+    });
+}
+
+function saveReflection(answer, characterCount) {
+    const valid = characterCount >= 6;
+    if (valid) recordAnswer('reflection', 3, '心得', { answer });
     updateAllCoinsSummary();
-    byId('savedReflectionQuote').textContent = answer ? '我的溫暖新定義：「' + answer + '」' : '本題未填寫心得。';
+    byId('savedReflectionQuote').textContent = valid
+        ? '已送出：我覺得溫暖是' + answer
+        : '時間到。填寫少於 6 個中文字，本次未送出。';
     byId('savedReflectionDisplay').classList.remove('hidden');
 }
 

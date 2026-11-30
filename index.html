@@ -679,12 +679,11 @@
                 </div>
             </div>
 
-            <!-- 全部通關總結與截圖保存畫面 -->
+            <!-- 任務金幣與學習重點 -->
             <div id="quizSummaryContainer" class="hidden bg-[#fffdf9] ipad-panel p-6 md:p-7 border-t-8 border-[#6b8e78] flex-col gap-5">
                 <div class="bg-gradient-to-br from-[#fff9eb] via-[#fef2d6] to-[#fce5b6] p-5 md:p-6 rounded-3xl border-4 border-[#e6b34c] text-center shadow-md">
                     <div class="text-4xl md:text-5xl mb-1.5">🏆🎉🪙</div>
-                    <h3 class="text-2xl md:text-3xl font-black text-[#7a4b12]">恭喜闖關成功！</h3>
-                    <p class="text-xs md:text-sm font-bold text-[#8c5a3c] mt-1">六年級國語公開課《溫暖的滋味》全數任務達成</p>
+                    <h3 id="quiz-summary-title" tabindex="-1" class="text-2xl md:text-3xl font-black text-[#7a4b12]">三關金幣與學習重點</h3>
 
                     <div class="mt-4 inline-flex items-baseline gap-2 bg-white/95 px-6 py-3 rounded-2xl border-2 border-[#e0a83b] shadow-sm">
                         <span class="text-sm md:text-base font-black text-[#5c4232]">三關累計獲得總金幣：</span>
@@ -710,35 +709,36 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs md:text-sm">
                     <div class="bg-[#fffaf4] p-4 rounded-2xl border-2 border-[#f0c8ba]">
-                        <div class="font-black text-[#b85338] mb-1.5">🔴 主文本〈來一碗溫暖的羹湯〉特色</div>
+                        <div class="font-black text-[#b85338] mb-1.5">第一關｜〈來一碗溫暖的羹湯〉</div>
                         <p class="text-[#4a3b32] leading-relaxed">偏重<strong>「被細心照顧」與「任性撒嬌」</strong>：母親詢問吃麵或粄條、騎車買羹湯，讓作者感受到被寵愛與依賴的幸福。</p>
                     </div>
-                    <div class="bg-[#eff6ff] p-4 rounded-2xl border-2 border-[#bfdbfe]">
-                        <div class="font-black text-[#1d4ed8] mb-1.5">🔵 兩篇文章相似的溫暖</div>
-                        <p class="text-[#1e3a8a] leading-relaxed">都透過<strong>「食物香氣與料理準備」</strong>傳遞愛，而且兩位母親都<strong>「在乎孩子的想法與感受」</strong>，在廚房陪伴中留下深刻記憶。</p>
-                    </div>
                     <div class="bg-[#f7fcfa] p-4 rounded-2xl border-2 border-[#bce3d6]">
-                        <div class="font-black text-[#1f6e5f] mb-1.5">🔴 補充文本〈最好的味覺禮物〉特色</div>
+                        <div class="font-black text-[#1f6e5f] mb-1.5">第二關｜〈最好的味覺禮物〉</div>
                         <p class="text-[#2d433b] leading-relaxed">偏重<strong>「被信任的自信」與「手作傳承」</strong>：媽媽讓孩子試果醬調味建立自信，長大後作者親手做果汁將天然滋味傳遞給下一代。</p>
+                    </div>
+                    <div class="bg-[#eff6ff] p-4 rounded-2xl border-2 border-[#bfdbfe]">
+                        <div class="font-black text-[#1d4ed8] mb-1.5">第三關｜比較兩篇文章</div>
+                        <p class="text-[#1e3a8a] leading-relaxed">兩篇都透過<strong>食物和陪伴</strong>傳遞關愛。羹湯寫出被照顧的幸福，果醬和果汁寫出被信任的自信，以及長大後把這份心意傳給下一代。</p>
                     </div>
                 </div>
 
+                <div class="flex justify-center">
+                    <button id="start-reflection" type="button" onclick="startLessonReflection()" class="tap-btn bg-[#8c5a3c] text-white font-black px-7 py-3 rounded-2xl">下一頁・寫下我的溫暖定義 ➡️</button>
+                </div>
+            </div>
+
+            <section id="reflectionPage" aria-labelledby="reflection-title" class="hidden bg-[#fffdf9] ipad-panel p-6 md:p-7 border-t-8 border-[#d96b4d] flex-col gap-5">
                 <!-- 離堂回應：重新定義溫暖（含截圖保存提醒） -->
                 <div class="bg-[#fdf6e7] p-4 md:p-5 rounded-2xl border-2 border-[#e6be7a]">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <label for="reflectionInput" class="text-sm md:text-base font-black text-[#6e4228]">
-                            ✍️ 小組／個人挑戰任務：用一句話重新定義「溫暖」
-                        </label>
-                        <span class="bg-[#d9534f] text-white text-xs font-black px-3.5 py-1.5 rounded-full shadow-sm">
-                            📸 完成後請務必「截圖」保存畫面！
-                        </span>
-                    </div>
+                    <h3 id="reflection-title" tabindex="-1" class="mb-2.5 text-lg font-black text-[#6e4228]">寫下你的溫暖定義</h3>
                     <p id="reflection-timer" class="mb-2 font-bold text-[#7a4b12]"></p>
-                    <p class="mb-2 text-sm">請用至少六個中文字寫一句話，倒數結束時會自動送出。</p>
-                    <div class="flex flex-col sm:flex-row gap-2.5">
-                        <input type="text" id="reflectionInput" aria-describedby="reflection-timer" maxlength="1000" placeholder="例如：我覺得溫暖不只是熱騰騰的食物，更是家人願意花時間陪伴與信任我們的心意。"
-                               class="flex-1 p-3.5 rounded-2xl border-2 border-[#d6c29f] bg-white text-sm md:text-base focus:outline-none focus:border-[#8c5a3c]">
+                    <p id="reflection-help" class="mb-3 text-sm">空格裡至少寫 6 個中文字，其他想法可以口頭補充。倒數結束時自動送出。</p>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <label for="reflectionInput" class="font-black text-[#6e4228]">我覺得溫暖是</label>
+                        <input type="text" id="reflectionInput" aria-describedby="reflection-help reflection-count" maxlength="1000"
+                               class="min-w-0 flex-1 p-3.5 rounded-2xl border-2 border-[#d6c29f] bg-white text-sm md:text-base focus:outline-none focus:border-[#8c5a3c]">
                     </div>
+                    <p id="reflection-count" class="mt-2 text-sm text-[#6b5e55]"></p>
                     <div id="savedReflectionDisplay" class="hidden mt-3.5 p-4 bg-white rounded-2xl border-2 border-[#6b8e78] shadow-sm">
                         <div id="savedReflectionQuote" class="text-base md:text-lg font-black text-[#2b533f]"></div>
                         <div class="mt-2.5 pt-2.5 border-t border-dashed border-[#cfe0d6] flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
@@ -753,7 +753,7 @@
                 <div class="flex flex-wrap justify-center gap-3">
                     <button onclick="switchGameView('hub')" class="tap-btn bg-[#6b8e78] text-white font-bold px-6 py-3 rounded-2xl text-sm md:text-base">🏠 返回任務大廳</button>
                 </div>
-            </div>
+            </section>
         </div>
     </section>
 
@@ -834,7 +834,7 @@
     <script src="config.js"></script>
     <script src="lesson-rules.js?v=coins"></script>
     <script src="student.js?v=seat-order"></script>
-    <script src="timed-activities.js?v=coins"></script>
+    <script src="timed-activities.js?v=reflection-page"></script>
     <script>
         // 1. 課文原文資料庫
         const textAData = [
