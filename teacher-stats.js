@@ -20,7 +20,7 @@ function createLessonStatistics(get, append) {
             const { task, kind, item } = question;
             const response = answers.get([kind, task, kind === 'choice' ? item : '分類'].join(':'))?.payload;
             if (!response) continue;
-            const chosen = kind === 'choice' ? response.answer :
+            const chosen = kind === 'choice' ? lessonChoiceAnswer(task, item, response.answer) :
                 (Array.isArray(response.placements) && response.placements.find(card =>
                     card && (card.id === item || card.text === question.title)))?.category;
             groups.get(chosen)?.push(seat);

@@ -6,18 +6,33 @@ const byId = id => document.getElementById(id);
 function runLessonTimer(id, seconds, finish) {
     const previous = lessonTimers.get(id);
     if (previous) clearInterval(previous.interval);
-    const timer = { expires: Date.now() + seconds * 1000, done: false };
+    const demo = window.lessonTest;
+    const timer = { expires: demo ? Infinity : Date.now() + seconds * 1000, done: false };
     lessonTimers.set(id, timer);
     const display = byId(id);
-    function tick() {
-        const remaining = Math.max(0, Math.ceil((timer.expires - Date.now()) / 1000));
-        display.textContent = remaining
-            ? '剩餘 ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0')
-            : '倒數結束';
-        if (remaining || timer.done) return;
+    function complete() {
+        if (timer.done) return;
         timer.done = true;
         clearInterval(timer.interval);
+        display.textContent = demo ? '已收卷' : '倒數結束';
         finish();
+    }
+    if (demo) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tap-btn ml-3 rounded-xl bg-[#245e55] px-4 py-2 text-white';
+        button.textContent = '立即收卷';
+        button.onclick = complete;
+        display.replaceChildren('100 號示範・不計時', button);
+        return;
+    }
+    function tick() {
+        const remaining = Math.max(0, Math.ceil((timer.expires - Date.now()) / 1000));
+        if (remaining) {
+            display.textContent = '剩餘 ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
+        } else {
+            complete();
+        }
     }
     timer.interval = setInterval(tick, 200);
     tick();
@@ -51,7 +66,7 @@ function renderLessonChoice(task, index) {
     const progress = '第 ' + (index + 1) + ' / ' + questions.length + ' 題';
     byId(dual ? 'quizProgressBadge' : prefix + 'Badge').textContent = progress;
     byId(dual ? 'questionTitle' : prefix + 'QTitle').textContent = title;
-    message.textContent = '選好答案後，請等倒數結束。';
+    message.textContent = window.lessonTest ? '選好答案後，可立即收卷。' : '選好答案後，請等倒數結束。';
     const feedback = byId(dual ? 'quizFeedbackDetail' : prefix + 'FbDetail');
     feedback.textContent = '';
     next.disabled = true;
@@ -70,14 +85,15 @@ function renderLessonChoice(task, index) {
     }
 
     const correct = question.correct ?? question.correctIndex;
-    const shuffled = question.options.map((raw, option) => ({ answer: cleanOption(raw), option }));
+    const shuffled = question.displayOptions.map((answer, option) => ({ answer, option }));
     for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     const item = String(index + 1);
     const saved = lessonAnswers.get('choice:' + task + ':' + item);
-    let selected = shuffled.find(entry => entry.answer === saved?.payload.answer);
+    const savedAnswer = lessonChoiceAnswer(task, item, saved?.payload.answer);
+    let selected = shuffled.find(entry => entry.answer === savedAnswer);
     options.replaceChildren();
     function markSelection() {
         Array.from(options.children).forEach((button, i) => {
@@ -96,7 +112,7 @@ function renderLessonChoice(task, index) {
             if (Date.now() >= lessonTimers.get('timer-' + task).expires) return;
             selected = entry;
             markSelection();
-            message.textContent = '已選答案，倒數結束前可更改。';
+            message.textContent = window.lessonTest ? '已選答案，可點「立即收卷」。' : '已選答案，倒數結束前可更改。';
         };
         options.append(button);
     });
@@ -112,7 +128,7 @@ function renderLessonChoice(task, index) {
         }
         message.textContent = !selected ? '本題未作答。' :
             isCorrect ? '答對了，獲得 1 枚金幣。' : '這題答錯，沒有獲得金幣。';
-        feedback.textContent = '正確答案：' + cleanOption(question.options[correct]);
+        feedback.textContent = '正確答案：' + question.displayOptions[correct];
         next.disabled = false;
     });
 }
@@ -196,6 +212,9 @@ function startLessonReflection() {
         .replace(/^我覺得溫暖是[：:，、\s]*/, '');
     input.addEventListener('input', updateCount);
     updateCount();
+    if (window.lessonTest) {
+        byId('reflection-help').textContent = '空格裡至少寫 6 個中文字，其他想法可以口頭補充。完成後點「立即收卷」。';
+    }
     byId('reflection-title').focus();
 
     runLessonTimer('reflection-timer', 180, () => {
