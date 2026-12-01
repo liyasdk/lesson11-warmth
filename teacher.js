@@ -125,7 +125,7 @@
             statistics.update(latest.data);
             const choiceProgress = new Map();
             for (const event of latest.data) {
-                if (event.kind !== 'choice' || !event.item.startsWith('r2-')) continue;
+                if (event.kind !== 'choice' || event.item !== lessonChoiceItem(lessonChoiceNumber(event.item) - 1, event.task)) continue;
                 const key = `${event.seat}:${event.task}`;
                 const previous = choiceProgress.get(key) || { answered: 0, correct: 0 };
                 previous.answered++;

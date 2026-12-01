@@ -385,6 +385,18 @@ const dualQuizQuestions = [
 ];
 
 const lessonSeats = [...Array.from({ length: 16 }, (_, i) => i + 1), 21, 23, 24, 25, 26, 27, 28];
+const previousPlumQuestion = taskCompQuestions[2][0];
+taskCompQuestions[2][0] = {
+    q: '孩子們原本躲著酸李子，後來卻搶著幫忙去核。這個轉變，讓你看見一起做果醬時的哪一種溫暖？',
+    displayOptions: [
+        '大人細心勸說，讓孩子願意試著吃酸李子',
+        '大家主動幫忙，在一起做果醬時感到快樂',
+        '媽媽體貼孩子，讓大家能安心等著吃果醬',
+        '孩子輪流試味，讓媽媽放心採納大家的意見'
+    ],
+    correct: 1,
+    explain: '孩子們從躲開酸李子，到主動切李子、去果核。這些行動寫出大家一起動手、一起期待成果的快樂。'
+};
 const lessonCategories = {
     body: '身體感受', action: '關愛行動', participate: '一起參與',
     heart: '心裡感受', distractor: '其他句子'
@@ -393,7 +405,7 @@ const cleanOption = text => text.replace(/^[A-D]\.\s*/, '');
 const lessonQuestions = [1, 2, 3].flatMap(task => {
     const questions = task === 3 ? dualQuizQuestions : taskCompQuestions[task];
     const choices = questions.map((question, index) => ({
-        task, kind: 'choice', item: lessonChoiceItem(index),
+        task, kind: 'choice', item: lessonChoiceItem(index, task),
         title: question.q || question.question, options: question.displayOptions
     }));
     return choices.concat((singleGameCards[task] || []).map(card => ({
@@ -407,16 +419,17 @@ function reflectionCoin(text) {
     return Number(characters.length >= 6 && new Set(characters).size >= 4);
 }
 
-function lessonChoiceItem(index) {
-    return 'r2-' + (index + 1);
+function lessonChoiceItem(index, task) {
+    return task === 2 && index === 0 ? 'r3-1' : 'r2-' + (index + 1);
 }
 
 function lessonChoiceNumber(item) {
-    return Number(String(item).replace(/^r2-/, ''));
+    return Number(String(item).replace(/^r[23]-/, ''));
 }
 
 function lessonChoiceQuestion(task, item) {
-    const isCurrent = String(item).startsWith('r2-');
+    if (task === 2 && item === 'r2-1') return previousPlumQuestion;
+    const isCurrent = /^r[23]-/.test(item);
     const questions = isCurrent
         ? (task === 3 ? dualQuizQuestions : taskCompQuestions[task])
         : (task === 3 ? previousDualQuizQuestions : previousTaskCompQuestions[task]);
@@ -457,7 +470,10 @@ function lessonCoinTotals(events) {
         if (question.kind !== 'choice') continue;
         const { task, item } = question;
         const event = events.get(['choice', task, item].join(':'));
-        const previousItem = String(lessonChoiceNumber(item));
+        const number = lessonChoiceNumber(item);
+        const secondRevision = 'r2-' + number;
+        const previousItem = item === 'r3-1' && events.has(['choice', task, secondRevision].join(':'))
+            ? secondRevision : String(number);
         const previous = events.get(['choice', task, previousItem].join(':'));
         if (event ? lessonChoiceCorrect(task, item, event.payload.answer)
             : previous && lessonChoiceCorrect(task, previousItem, previous.payload.answer)) totals[task]++;

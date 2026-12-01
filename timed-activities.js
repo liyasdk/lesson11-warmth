@@ -90,7 +90,7 @@ function renderLessonChoice(task, index) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    const item = lessonChoiceItem(index);
+    const item = lessonChoiceItem(index, task);
     const saved = lessonAnswers.get('choice:' + task + ':' + item);
     const savedAnswer = lessonChoiceAnswer(task, item, saved?.payload.answer);
     let selected = shuffled.find(entry => entry.answer === savedAnswer);
