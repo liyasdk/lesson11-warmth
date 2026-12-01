@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>溫暖的滋味｜教師後台</title>
-<link rel="stylesheet" href="teacher.css">
+<link rel="stylesheet" href="teacher.css?v=podium">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script defer src="config.js"></script>
 <script defer src="lesson-rules.js?v=plum-warmth"></script>
-<script defer src="teacher-stats.js?v=reading-strategies"></script>
+<script defer src="teacher-stats.js?v=podium"></script>
 <script defer src="teacher.js?v=plum-warmth"></script>
 </head>
 <body>
@@ -45,7 +45,7 @@
         <section aria-labelledby="ranking-heading">
             <h2 id="ranking-heading">金幣前三名</h2>
             <p id="ranking-empty">目前尚無作答。</p>
-            <ol id="coin-ranking"></ol>
+            <ol id="coin-ranking" aria-live="polite"></ol>
         </section>
         <p>點選座號即可在該列下方查看作答明細。</p>
         <div class="table-wrap"><table>

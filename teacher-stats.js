@@ -4,6 +4,7 @@ function createLessonStatistics(get, append) {
     const panel = get('stats-panel');
     const colors = ['#246a62', '#9f512e', '#445dab', '#774784', '#94630e'];
     let submissions = new Map();
+    let currentRanking = '';
 
     for (const [index, question] of lessonQuestions.entries()) {
         const label = '任務 ' + question.task + '｜' +
@@ -52,10 +53,20 @@ function createLessonStatistics(get, append) {
         const scores = Array.from(submissions, ([seat, answers]) => ({
             seat, coins: lessonCoinTotals(answers).reduce((sum, count) => sum + count, 0)
         })).sort((a, b) => b.coins - a.coins || a.seat - b.seat);
-        const ranking = get('coin-ranking');
-        ranking.replaceChildren();
-        for (const score of scores.slice(0, 3)) {
-            append(ranking, 'li', score.seat + ' 號 · ' + score.coins + ' 枚金幣');
+        const winners = scores.slice(0, 3);
+        const rankingKey = winners.map(({ seat, coins }) => seat + ':' + coins).join('|');
+        if (rankingKey !== currentRanking) {
+            currentRanking = rankingKey;
+            const ranking = get('coin-ranking');
+            ranking.replaceChildren();
+            winners.forEach(({ seat, coins }, index) => {
+                const row = append(ranking, 'li', '');
+                row.className = 'ranking-card ranking-place-' + (index + 1);
+                append(row, 'span', ['🏆', '🥈', '🥉'][index]).setAttribute('aria-hidden', 'true');
+                append(row, 'strong', ['冠軍', '亞軍', '季軍'][index]);
+                append(row, 'b', seat + ' 號');
+                append(row, 'small', coins + ' 枚金幣');
+            });
         }
         get('ranking-empty').hidden = scores.length > 0;
         renderChart();

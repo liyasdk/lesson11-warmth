@@ -44,6 +44,7 @@
             border: 2.5px solid transparent;
             cursor: pointer;
             user-select: none;
+            touch-action: manipulation;
         }
         .clue-card.is-selected {
             transform: scale(1.02);
@@ -329,7 +330,7 @@
             <div class="bg-[#fffdf9] ipad-panel p-4 border-t-8 border-[#d96b4d] flex flex-col md:flex-row justify-between items-center gap-3">
                 <div>
                     <h2 class="text-lg md:text-xl font-black text-[#b85338]">🥣 任務一・第二關：找出〈來一碗溫暖的羹湯〉溫暖的地方</h2>
-                    <p class="text-xs md:text-sm text-[#6b5e55] font-bold">👆 平板操作法：先點選一張句子卡片，再點選右邊對應的分類框！</p>
+                    <p class="text-xs md:text-sm text-[#6b5e55] font-bold">👆 先點句卡，再點分類框。要修改時，連點已分類的句卡兩下，就能把它放回左側。</p>
                     <p class="text-sm">依你的理解分類，90 秒內放好全部 10 張，收卷後可得 3 枚金幣。</p>
                 </div>
                 <div class="flex items-center flex-wrap gap-2">
@@ -478,7 +479,7 @@
             <div class="bg-[#fbfffd] ipad-panel p-4 border-t-8 border-[#2d8a78] flex flex-col md:flex-row justify-between items-center gap-3">
                 <div>
                     <h2 class="text-lg md:text-xl font-black text-[#1f6e5f]">🍍 任務二・第二關：找出〈最好的味覺禮物〉溫暖的地方</h2>
-                    <p class="text-xs md:text-sm text-[#4c6b60] font-bold">👆 平板操作法：先點選一張句子卡片，再點選右邊對應的分類框！</p>
+                    <p class="text-xs md:text-sm text-[#4c6b60] font-bold">👆 先點句卡，再點分類框。要修改時，連點已分類的句卡兩下，就能把它放回左側。</p>
                     <p class="text-sm">依你的理解分類，90 秒內放好全部 10 張，收卷後可得 3 枚金幣。</p>
                 </div>
                 <div class="flex items-center flex-wrap gap-2">
@@ -922,6 +923,7 @@
         // 6. iPad「點選卡片 ➔ 點選分類框」核心互動邏輯
         function clearCardSelection(gameNum) {
             singleState[gameNum].selectedCardId = null;
+            singleState[gameNum].lastCardTap = null;
             document.querySelectorAll(`.clue-card[data-game="${gameNum}"]`).forEach(c => c.classList.remove('is-selected'));
             document.querySelectorAll(`.cat-box[data-game="${gameNum}"]`).forEach(box => {
                 box.classList.remove('ready-to-receive');
@@ -932,19 +934,27 @@
         }
 
         function handleCardTap(ev, gameNum, cardId) {
-            if (singleState[gameNum].classificationDone) return;
             ev.stopPropagation();
+            if (!canEditClassification(gameNum)) return;
             const card = document.getElementById(cardId);
             if (!card || card.getAttribute('data-locked') === 'true') return;
 
+            const state = singleState[gameNum];
+            const now = performance.now();
+            const inPool = card.parentElement.id === `g${gameNum}-pool`;
             if (singleState[gameNum].selectedCardId === cardId) {
+                if (!inPool && state.lastCardTap !== null && now - state.lastCardTap <= 450) {
+                    returnSelectedToPool(gameNum);
+                    return;
+                }
                 clearCardSelection(gameNum);
                 document.getElementById(`g${gameNum}-feedback`).innerText = "👆 已取消選取，請點選任一張句子卡片！";
                 return;
             }
 
             clearCardSelection(gameNum);
-            singleState[gameNum].selectedCardId = cardId;
+            state.selectedCardId = cardId;
+            state.lastCardTap = now;
             card.classList.add('is-selected');
 
             document.querySelectorAll(`.cat-box[data-game="${gameNum}"]`).forEach(box => {
@@ -953,14 +963,14 @@
                 if (hint) hint.innerText = "👇 點這裡放入！";
             });
 
-            if (card.parentElement.id !== `g${gameNum}-pool`) {
+            if (!inPool) {
                 document.getElementById(`g${gameNum}-returnBtn`).classList.remove('hidden');
             }
             document.getElementById(`g${gameNum}-feedback`).innerText = "✨ 已選取句子！請直接點選右邊對應的分類框放入：";
         }
 
         function handleCategoryTap(gameNum, category) {
-            if (singleState[gameNum].classificationDone) return;
+            if (!canEditClassification(gameNum)) return;
             const selId = singleState[gameNum].selectedCardId;
             if (!selId) {
                 document.getElementById(`g${gameNum}-feedback`).innerText = "💡 請先點選左邊的一張句子卡片，再點選這裡的分類框喔！";
@@ -982,19 +992,24 @@
         }
 
         function returnSelectedToPool(gameNum) {
-            if (singleState[gameNum].classificationDone) return;
+            if (!canEditClassification(gameNum)) return;
             const selId = singleState[gameNum].selectedCardId;
             if (!selId) return;
             const card = document.getElementById(selId);
             if (card && card.getAttribute('data-locked') !== 'true') {
                 document.getElementById(`g${gameNum}-pool`).appendChild(card);
                 clearCardSelection(gameNum);
-                document.getElementById(`g${gameNum}-feedback`).innerText = "↩️ 已將卡片放回待分類區！";
+                document.getElementById(`g${gameNum}-feedback`).innerText = "↩️ 已將這張卡片放回左側，請重新選擇分類。";
             }
         }
 
+        function canEditClassification(gameNum) {
+            const timer = lessonTimers.get('classification-timer-' + gameNum);
+            return !singleState[gameNum].classificationDone && (!timer || Date.now() < timer.expires);
+        }
+
         function resetSingleGame(gameNum) {
-            if (singleState[gameNum].classificationDone) return;
+            if (!canEditClassification(gameNum)) return;
             clearCardSelection(gameNum);
             const pool = document.getElementById(`g${gameNum}-pool`);
             pool.innerHTML = '';

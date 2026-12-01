@@ -52,3 +52,13 @@ select { max-width: 100%; font: inherit; padding: .45rem; }
 #seat-buttons .drawn-seat { background: #ffd36e; color: #612e1e; font-weight: 800; outline: 2px solid #853d29; }
 #draw-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #352d2680; pointer-events: none; }
 #draw-number { padding: .15em .6em; border: 4px solid #edbb50; border-radius: .3em; background: #fff2c6; color: #612e1e; box-shadow: 0 12px 50px #352d2680; font-size: clamp(4rem, 15vw, 11rem); font-weight: 900; line-height: 1.2; }
+#coin-ranking { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; padding: 0; list-style: none; }
+#coin-ranking:empty { margin: 0; }
+.ranking-card { display: grid; justify-items: center; gap: .15rem; margin: 0; padding: .8rem .3rem; border: 2px solid var(--medal-edge); border-radius: 1rem; background: radial-gradient(ellipse at top, white, var(--medal-fill)); color: #483221; text-align: center; animation: podium-reveal .65s ease-out both; }
+.ranking-card span { font-size: clamp(1.75rem, 6vw, 3.25rem); line-height: 1.2; }
+.ranking-card b { font-size: clamp(1.05rem, 3.5vw, 1.55rem); }
+.ranking-place-1 { --medal-edge: #e2ad34; --medal-fill: #fff0b8; box-shadow: 0 0 1rem #e6ad3b55; }
+.ranking-place-2 { --medal-edge: #a1aebd; --medal-fill: #e9eef5; animation-delay: .12s; }
+.ranking-place-3 { --medal-edge: #c78e66; --medal-fill: #f8e1ce; animation-delay: .24s; }
+@keyframes podium-reveal { from { opacity: 0; transform: translateY(.65rem) scale(.94); } 70% { transform: translateY(0) scale(1.035); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ranking-card { animation: none; } }
