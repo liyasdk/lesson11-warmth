@@ -35,11 +35,27 @@ button[aria-expanded="true"] { background: #183f39; }
     #draw-result { animation: none !important; }
 }
 select { max-width: 100%; font: inherit; padding: .45rem; }
-#stats-panel, #dashboard > section { margin-block: 1rem; }
-#stats-panel label:first-child { flex: 1 1 22rem; min-width: 0; }
-#stats-question { display: block; width: 100%; }
+#stats-panel, #overview-content > section { margin-block: 1rem; }
+#stats-panel h2 { margin-top: 0; }
+#stats-tasks, #stats-kinds { gap: .5rem; margin-block: .65rem; }
+#stats-panel button[aria-pressed="false"] { color: #245e55; background: #e4eee9; }
+.stats-navigation { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: .5rem; margin-top: 1rem; }
+#stats-question { min-width: 0; width: 100%; }
+#stats-title { font-size: clamp(1.2rem, 2.6vw, 1.8rem); line-height: 1.45; margin-block: .9rem .25rem; }
+#stats-count { margin: .35rem 0 .75rem; }
+#stats-correct { background: #e2f1e8; border: 1px solid #83af98; border-radius: .7rem; padding: .6rem .85rem; }
+#stats-accuracy { font-size: clamp(1.3rem, 3vw, 1.8rem); color: #184e40; }
+#stats-correct-seats { margin: 0; font-weight: 650; }
+#stats-seat-answer { padding: .45rem .75rem; border-radius: .5rem; background: #ffe7a3; color: #612e1e; font-weight: 750; }
 #stats-options { list-style: none; padding: 0; }
-#stats-options li { border-inline-start: .35rem solid var(--option-color); padding-inline-start: .65rem; }
+#stats-options li { border-inline-start: .35rem solid var(--option-color); padding: .45rem .65rem; background: #f7f3eb; border-radius: .45rem; }
+#stats-options .stats-selected { background: #fff1cd; outline: 2px solid #bd8034; }
+.stats-option-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .75rem; font-size: clamp(1rem, 2vw, 1.25rem); }
+.stats-option-heading b { white-space: nowrap; color: #184e40; }
+@media (max-width: 34rem) {
+    .stats-navigation { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .stats-navigation label { grid-column: 1 / -1; grid-row: 1; }
+}
 #stats-options p { margin: .25rem 0; }
 .chart-track { background: #ede6d8; border-radius: .35rem; overflow: hidden; height: .7rem; margin-top: .4rem; }
 .chart-track > div { background: var(--option-color); height: 100%; }

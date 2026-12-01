@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>溫暖的滋味｜教師後台</title>
-<link rel="stylesheet" href="teacher.css?v=podium">
+<link rel="stylesheet" href="teacher.css?v=class-share">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script defer src="config.js"></script>
 <script defer src="lesson-rules.js?v=plum-warmth"></script>
-<script defer src="teacher-stats.js?v=podium"></script>
-<script defer src="teacher.js?v=plum-warmth"></script>
+<script defer src="teacher-stats.js?v=class-share"></script>
+<script defer src="teacher.js?v=class-share"></script>
 </head>
 <body>
 <main>
@@ -33,15 +33,34 @@
             <button id="refresh" type="button">更新</button>
             <button id="logout" type="button">登出</button>
         </div>
-        <p id="summary"></p>
         <section id="stats-panel" hidden>
-            <h2>每題選項統計</h2>
-            <div class="toolbar">
-                <label>題目 <select id="stats-question"></select></label>
+            <h2>選項統計</h2>
+            <div id="stats-tasks" class="toolbar" role="group" aria-label="選擇任務">
+                <button type="button" data-task="1" aria-pressed="true">任務一</button>
+                <button type="button" data-task="2" aria-pressed="false">任務二</button>
+                <button type="button" data-task="3" aria-pressed="false">任務三</button>
             </div>
+            <div id="stats-kinds" class="toolbar" role="group" aria-label="選擇題型">
+                <button type="button" data-kind="choice" aria-pressed="true">選擇題</button>
+                <button id="stats-classification" type="button" data-kind="classification" aria-pressed="false">拖曳分類</button>
+            </div>
+            <div class="stats-navigation">
+                <button id="stats-previous" type="button">上一題</button>
+                <label for="stats-question">題目</label>
+                <select id="stats-question"></select>
+                <button id="stats-next" type="button">下一題</button>
+            </div>
+            <h3 id="stats-title"></h3>
             <p id="stats-count"></p>
+            <div id="stats-correct" hidden>
+                <strong id="stats-accuracy"></strong>
+                <p id="stats-correct-seats"></p>
+            </div>
+            <p id="stats-seat-answer" role="status" hidden></p>
             <ul id="stats-options"></ul>
         </section>
+        <div id="overview-content">
+        <p id="summary"></p>
         <section aria-labelledby="ranking-heading">
             <h2 id="ranking-heading">金幣前三名</h2>
             <p id="ranking-empty">目前尚無作答。</p>
@@ -52,6 +71,7 @@
             <thead><tr><th scope="col">座號</th><th scope="col">任務一</th><th scope="col">任務二</th><th scope="col">任務三</th><th scope="col">最後作答</th></tr></thead>
             <tbody id="rows"></tbody>
         </table></div>
+        </div>
         <template id="detail-template">
             <tr class="detail-row"><td colspan="5">
                 <h3 id="detail-title">作答明細</h3>

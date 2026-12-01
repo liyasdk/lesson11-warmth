@@ -5,18 +5,42 @@ function createLessonStatistics(get, append) {
     const colors = ['#246a62', '#9f512e', '#445dab', '#774784', '#94630e'];
     let submissions = new Map();
     let currentRanking = '';
+    let task = 1;
+    let kind = 'choice';
+    let selectedSeat;
+    let questions = [];
+    const percent = (count, total) => total ? Math.round(count / total * 100) + '%' : '—';
+    const seatList = seats => seats.length ? seats.join('、') + ' 號' : '無';
+    const taskButtons = Array.from(get('stats-tasks').querySelectorAll('button'));
+    const kindButtons = Array.from(get('stats-kinds').querySelectorAll('button'));
+    const previous = get('stats-previous');
+    const next = get('stats-next');
 
-    for (const [index, question] of lessonQuestions.entries()) {
-        const label = '任務 ' + question.task + '｜' +
-            (question.kind === 'choice' ? '第 ' + lessonChoiceNumber(question.item) + ' 題｜' : '分類｜');
-        picker.add(new Option(label + question.title, index));
+    function selectQuestions() {
+        const canClassify = lessonQuestions.some(question => question.task === task && question.kind === 'classification');
+        get('stats-classification').hidden = !canClassify;
+        if (!canClassify) kind = 'choice';
+        for (const button of taskButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.task) === task));
+        for (const button of kindButtons) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
+        questions = lessonQuestions.filter(question => question.task === task && question.kind === kind);
+        picker.replaceChildren(...questions.map((question, index) => new Option(
+            (kind === 'choice' ? '第 ' + lessonChoiceNumber(question.item) + ' 題｜' : '句卡 ' + (index + 1) + '｜') + question.title,
+            index
+        )));
+        renderChart();
     }
 
     function renderChart() {
         if (panel.hidden) return;
-        const question = lessonQuestions[Number(picker.value)];
+        const index = Number(picker.value);
+        previous.disabled = index === 0;
+        next.disabled = index >= questions.length - 1;
+        const question = questions[index];
         const list = get('stats-options');
         const groups = new Map(question.options.map(option => [option, []]));
+        const isChoice = question.kind === 'choice';
+        get('stats-title').textContent = question.title;
+        let selectedAnswer;
         for (const [seat, answers] of submissions) {
             const { task, kind, item } = question;
             const response = answers.get([kind, task, kind === 'choice' ? item : '分類'].join(':'))?.payload;
@@ -25,21 +49,39 @@ function createLessonStatistics(get, append) {
                 (Array.isArray(response.placements) && response.placements.find(card =>
                     card && (card.id === item || card.text === question.title)))?.category;
             groups.get(chosen)?.push(seat);
+            if (seat === selectedSeat && groups.has(chosen)) selectedAnswer = chosen;
         }
+        for (const seats of groups.values()) seats.sort((a, b) => a - b);
         const total = Array.from(groups.values()).reduce((sum, seats) => sum + seats.length, 0);
-        get('stats-count').textContent = '已作答 ' + total + ' 人，未作答 ' + (lessonSeats.length - total) + ' 人';
+        get('stats-count').textContent = '已作答 ' + total + ' 人，未作答 ' + (lessonSeats.length - total) + ' 人。比例以已作答人數為分母。';
+        get('stats-correct').hidden = !isChoice;
+        const correct = isChoice && question.options.find(option => lessonChoiceCorrect(question.task, question.item, option));
+        if (isChoice) {
+            const seats = groups.get(correct) || [];
+            get('stats-accuracy').textContent = '答對率 ' + percent(seats.length, total) + '（' + seats.length + '／' + total + ' 人）';
+            get('stats-correct-seats').textContent = '答對座號：' + seatList(seats);
+        }
+        const selection = get('stats-seat-answer');
+        selection.hidden = selectedSeat === undefined;
+        const selectionText = selection.hidden ? '' : selectedSeat + ' 號｜' +
+            (selectedAnswer === undefined ? '本題尚未作答' : isChoice ? selectedAnswer : lessonCategories[selectedAnswer]);
+        if (selection.textContent !== selectionText) selection.textContent = selectionText;
         list.replaceChildren();
         for (const [index, [option, seats]] of Array.from(groups).entries()) {
             const label = question.kind === 'choice' ? option : lessonCategories[option];
             const row = append(list, 'li', '');
+            row.classList.toggle('stats-selected', option === selectedAnswer);
             row.style.setProperty('--option-color', colors[index]);
-            append(row, 'strong', label + '（' + seats.length + ' 人）');
+            const heading = append(row, 'div', '');
+            heading.className = 'stats-option-heading';
+            append(heading, 'strong', label + (option === correct ? '（正解）' : ''));
+            append(heading, 'b', percent(seats.length, total) + ' · ' + seats.length + ' 人');
             const share = total ? seats.length / total : 0;
             const track = append(row, 'div', '');
             track.className = 'chart-track';
             track.setAttribute('aria-hidden', 'true');
             append(track, 'div', '').style.width = share * 100 + '%';
-            append(row, 'p', seats.length ? '座號 ' + seats.sort((a, b) => a - b).join('、') : '目前無人選擇');
+            append(row, 'p', '座號：' + seatList(seats));
         }
     }
 
@@ -72,16 +114,42 @@ function createLessonStatistics(get, append) {
         renderChart();
     }
 
-    get('show-stats').addEventListener('click', event => {
-        panel.hidden = !panel.hidden;
-        event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
-        if (!panel.hidden) {
-            renderChart();
-            panel.scrollIntoView({ block: 'start' });
-            picker.focus({ preventScroll: true });
-        }
+    const toggle = get('show-stats');
+    function showStats(visible) {
+        panel.hidden = !visible;
+        get('overview-content').hidden = visible;
+        toggle.setAttribute('aria-expanded', String(visible));
+        toggle.textContent = visible ? '回全班進度' : '選項統計';
+        if (visible) renderChart();
+    }
+    toggle.addEventListener('click', () => {
+        showStats(panel.hidden);
+        if (!panel.hidden) taskButtons.find(button => Number(button.dataset.task) === task)?.focus();
     });
+    for (const button of taskButtons) button.addEventListener('click', () => {
+        task = Number(button.dataset.task);
+        kind = 'choice';
+        selectQuestions();
+    });
+    for (const button of kindButtons) button.addEventListener('click', () => {
+        kind = button.dataset.kind;
+        selectQuestions();
+    });
+    previous.addEventListener('click', () => { picker.selectedIndex--; renderChart(); });
+    next.addEventListener('click', () => { picker.selectedIndex++; renderChart(); });
     picker.addEventListener('change', renderChart);
-    return { update };
+    selectQuestions();
+    return {
+        update,
+        selectSeat(seat) {
+            selectedSeat = seat;
+            renderChart();
+            return !panel.hidden;
+        },
+        reset() {
+            showStats(false);
+            selectedSeat = undefined;
+        }
+    };
 }
 

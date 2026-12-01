@@ -42,6 +42,7 @@
         button.type = 'button';
         button.setAttribute('aria-label', `查看 ${seat} 號作答`);
         button.addEventListener('click', () => {
+            if (statistics.selectSeat(seat)) return;
             void details(seat);
             studentRows.get(seat)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         });
@@ -224,6 +225,7 @@
     resetDraw.addEventListener('click', () => {
         drawnSeats.clear();
         for (const button of seatButtons.values()) button.classList.remove('drawn-seat');
+        statistics.selectSeat(undefined);
         drawResult.hidden = true;
         updateDrawControls();
     });
@@ -271,6 +273,7 @@
             overlayTimer = setTimeout(() => {
                 overlayTimer = undefined;
                 get('draw-overlay').hidden = true;
+                statistics.selectSeat(winner);
                 updateDrawControls();
             }, 2000);
             updateDrawControls();
@@ -367,6 +370,7 @@
         updateDrawControls();
         drawResult.hidden = true;
         statistics.update([]);
+        statistics.reset();
         dashboard.hidden = true;
         get('login-panel').hidden = false;
         const { error } = await client.auth.signOut();
