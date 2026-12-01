@@ -70,6 +70,11 @@ select { max-width: 100%; font: inherit; padding: .45rem; }
 #draw-number { padding: .15em .6em; border: 4px solid #edbb50; border-radius: .3em; background: #fff2c6; color: #612e1e; box-shadow: 0 12px 50px #352d2680; font-size: clamp(4rem, 15vw, 11rem); font-weight: 900; line-height: 1.2; }
 #coin-ranking { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; padding: 0; list-style: none; }
 #coin-ranking:empty { margin: 0; }
+#show-coin-results { background: #8b5614; font-weight: 750; }
+#show-coin-results[aria-expanded="true"] { background: #68400f; }
+#coin-results h2, #coin-results h3 { margin-bottom: .5rem; }
+#coin-roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; padding: 0; list-style: none; }
+#coin-roster li { display: flex; justify-content: space-between; gap: .35rem; margin: 0; padding: .4rem .6rem; background: #fff5d8; border: 1px solid #ead6a8; border-radius: .45rem; }
 .ranking-card { display: grid; justify-items: center; gap: .15rem; margin: 0; padding: .8rem .3rem; border: 2px solid var(--medal-edge); border-radius: 1rem; background: radial-gradient(ellipse at top, white, var(--medal-fill)); color: #483221; text-align: center; animation: podium-reveal .65s ease-out both; }
 .ranking-card span { font-size: clamp(1.75rem, 6vw, 3.25rem); line-height: 1.2; }
 .ranking-card b { font-size: clamp(1.05rem, 3.5vw, 1.55rem); }

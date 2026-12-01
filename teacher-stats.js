@@ -4,7 +4,11 @@ function createLessonStatistics(get, append) {
     const panel = get('stats-panel');
     const colors = ['#246a62', '#9f512e', '#445dab', '#774784', '#94630e'];
     let submissions = new Map();
-    let currentRanking = '';
+    let currentRanking;
+    let currentRoster;
+    const coinResults = get('coin-results');
+    const coinToggle = get('show-coin-results');
+    const rosterSeats = [...lessonSeats].sort((a, b) => a - b);
     let task = 1;
     let kind = 'choice';
     let selectedSeat;
@@ -85,13 +89,8 @@ function createLessonStatistics(get, append) {
         }
     }
 
-    function update(events) {
-        submissions = new Map();
-        for (const event of events) {
-            if (!lessonSeats.includes(event.seat)) continue;
-            if (!submissions.has(event.seat)) submissions.set(event.seat, new Map());
-            submissions.get(event.seat).set([event.kind, event.task, event.item].join(':'), event);
-        }
+    function renderCoins() {
+        if (coinResults.hidden) return;
         const scores = Array.from(submissions, ([seat, answers]) => ({
             seat, coins: lessonCoinTotals(answers).reduce((sum, count) => sum + count, 0)
         })).sort((a, b) => b.coins - a.coins || a.seat - b.seat);
@@ -111,6 +110,38 @@ function createLessonStatistics(get, append) {
             });
         }
         get('ranking-empty').hidden = scores.length > 0;
+        const coinsBySeat = new Map(scores.map(({ seat, coins }) => [seat, coins]));
+        const rosterKey = rosterSeats.map(seat => coinsBySeat.get(seat) ?? 0).join('|');
+        if (rosterKey !== currentRoster) {
+            currentRoster = rosterKey;
+            const roster = get('coin-roster');
+            roster.replaceChildren();
+            for (const seat of rosterSeats) {
+                const row = append(roster, 'li', '');
+                append(row, 'strong', seat + ' 號');
+                append(row, 'span', (coinsBySeat.get(seat) ?? 0) + ' 枚');
+            }
+        }
+    }
+
+    function showCoins(visible) {
+        coinResults.hidden = !visible;
+        coinToggle.setAttribute('aria-expanded', String(visible));
+        if (visible) {
+            currentRanking = undefined;
+            renderCoins();
+        }
+    }
+    coinToggle.addEventListener('click', () => showCoins(coinResults.hidden));
+
+    function update(events) {
+        submissions = new Map();
+        for (const event of events) {
+            if (!lessonSeats.includes(event.seat)) continue;
+            if (!submissions.has(event.seat)) submissions.set(event.seat, new Map());
+            submissions.get(event.seat).set([event.kind, event.task, event.item].join(':'), event);
+        }
+        renderCoins();
         renderChart();
     }
 
@@ -148,6 +179,10 @@ function createLessonStatistics(get, append) {
         },
         reset() {
             showStats(false);
+            showCoins(false);
+            get('coin-ranking').replaceChildren();
+            get('coin-roster').replaceChildren();
+            currentRoster = undefined;
             selectedSeat = undefined;
         }
     };

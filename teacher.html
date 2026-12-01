@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>溫暖的滋味｜教師後台</title>
-<link rel="stylesheet" href="teacher.css?v=class-share">
+<link rel="stylesheet" href="teacher.css?v=coin-reveal">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script defer src="config.js"></script>
 <script defer src="lesson-rules.js?v=plum-warmth"></script>
-<script defer src="teacher-stats.js?v=class-share"></script>
+<script defer src="teacher-stats.js?v=coin-reveal"></script>
 <script defer src="teacher.js?v=class-share"></script>
 </head>
 <body>
@@ -61,10 +61,15 @@
         </section>
         <div id="overview-content">
         <p id="summary"></p>
-        <section aria-labelledby="ranking-heading">
-            <h2 id="ranking-heading">金幣前三名</h2>
-            <p id="ranking-empty">目前尚無作答。</p>
-            <ol id="coin-ranking" aria-live="polite"></ol>
+        <section aria-label="金幣成績">
+            <button id="show-coin-results" type="button" aria-expanded="false" aria-controls="coin-results">誰是大富翁</button>
+            <div id="coin-results" hidden>
+                <h2>金幣前三名</h2>
+                <p id="ranking-empty">目前尚無作答。</p>
+                <ol id="coin-ranking" aria-live="polite"></ol>
+                <h3>全班金幣（依座號）</h3>
+                <ul id="coin-roster"></ul>
+            </div>
         </section>
         <p>點選座號即可在該列下方查看作答明細。</p>
         <div class="table-wrap"><table>
