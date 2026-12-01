@@ -7,7 +7,7 @@ function createLessonStatistics(get, append) {
 
     for (const [index, question] of lessonQuestions.entries()) {
         const label = '任務 ' + question.task + '｜' +
-            (question.kind === 'choice' ? '第 ' + question.item + ' 題｜' : '分類｜');
+            (question.kind === 'choice' ? '第 ' + lessonChoiceNumber(question.item) + ' 題｜' : '分類｜');
         picker.add(new Option(label + question.title, index));
     }
 

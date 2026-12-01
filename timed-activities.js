@@ -90,7 +90,7 @@ function renderLessonChoice(task, index) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    const item = String(index + 1);
+    const item = lessonChoiceItem(index);
     const saved = lessonAnswers.get('choice:' + task + ':' + item);
     const savedAnswer = lessonChoiceAnswer(task, item, saved?.payload.answer);
     let selected = shuffled.find(entry => entry.answer === savedAnswer);
@@ -128,7 +128,8 @@ function renderLessonChoice(task, index) {
         }
         message.textContent = !selected ? '本題未作答。' :
             isCorrect ? '答對了，獲得 1 枚金幣。' : '這題答錯，沒有獲得金幣。';
-        feedback.textContent = '正確答案：' + question.displayOptions[correct];
+        feedback.textContent = '正確答案：' + question.displayOptions[correct] + '。' +
+            (question.explain || question.explanation);
         next.disabled = false;
     });
 }

@@ -94,7 +94,7 @@
             const prefix = `${timestamp(row.received_at)}｜任務 ${row.task}`;
             let answer = '';
             if (row.kind === 'choice') {
-                answer = `第 ${row.item} 題｜${lessonChoiceCorrect(row.task, row.item, p.answer) ? '答對' : '答錯'}\n${p.question}\n作答：${p.answer}`;
+                answer = `第 ${lessonChoiceNumber(row.item)} 題｜${lessonChoiceCorrect(row.task, row.item, p.answer) ? '答對' : '答錯'}\n${p.question}\n作答：${p.answer}`;
             } else if (row.kind === 'classification') {
                 const placements = Array.isArray(p.placements) ? p.placements : [];
                 const lines = placements.filter(card => card && typeof card === 'object').map(card =>
@@ -123,6 +123,15 @@
             if (overview.error || latest.error) throw overview.error || latest.error;
             const data = overview.data.filter(student => lessonSeats.includes(student.seat));
             statistics.update(latest.data);
+            const choiceProgress = new Map();
+            for (const event of latest.data) {
+                if (event.kind !== 'choice' || !event.item.startsWith('r2-')) continue;
+                const key = `${event.seat}:${event.task}`;
+                const previous = choiceProgress.get(key) || { answered: 0, correct: 0 };
+                previous.answered++;
+                if (lessonChoiceCorrect(event.task, event.item, event.payload.answer)) previous.correct++;
+                choiceProgress.set(key, previous);
+            }
             const classifiedCounts = new Map(latest.data.filter(event => event.kind === 'classification').map(event =>
                 [`${event.seat}:${event.task}`, lessonClassificationCount(event.task, event.payload.placements)]
             ));
@@ -158,11 +167,13 @@
                     let label = '未作答';
                     if (progress) {
                         const sections = [];
-                        if (progress.total) sections.push(`選擇 ${progress.answered}/${progress.total}（對 ${progress.correct}）`);
+                        const choice = choiceProgress.get(`${student.seat}:${task}`);
+                        const questions = task === 3 ? dualQuizQuestions : taskCompQuestions[task];
+                        if (choice) sections.push(`選擇 ${choice.answered}/${questions.length}（對 ${choice.correct}）`);
                         const classified = classifiedCounts.get(`${student.seat}:${task}`);
                         if (classified !== undefined) sections.push(`分類 ${classified}/${singleGameCards[task]?.length ?? 10}`);
                         if (progress.reflection) sections.push('已寫心得');
-                        label = sections.join(' · ');
+                        if (sections.length) label = sections.join(' · ');
                     }
                     tr.cells[task].textContent = label;
                 }

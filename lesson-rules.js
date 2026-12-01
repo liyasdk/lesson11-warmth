@@ -1,4 +1,4 @@
-const taskCompQuestions = {
+const previousTaskCompQuestions = {
     1: [
         {
             q: "【第一段・段落大意】宜蘭人為什麼特別愛吃羹湯？",
@@ -128,7 +128,7 @@ const singleGameCards = {
     ]
 };
 
-const dualQuizQuestions = [
+const previousDualQuizQuestions = [
     {
         tag: "🔵 第 1 題：尋找相似的溫暖",
         tagColor: "bg-[#2563eb]",
@@ -211,6 +211,179 @@ const dualQuizQuestions = [
     }
 ];
 
+const taskCompQuestions = {
+    "1": [
+        {
+            "q": "從「湯汁不易散熱」和「像為身體注入暖氣」來看，第一段主要在說什麼？",
+            "displayOptions": [
+                "用羹湯的保溫特點，解釋宜蘭人為何愛喝",
+                "用喝湯時的感受，說明肉羹各有不同口味",
+                "用宜蘭的飲食習慣，介紹在地羹湯的作法",
+                "用冬天買湯的經驗，描寫街坊熱鬧的景象"
+            ],
+            "correct": 0,
+            "explain": "濃稠的羹湯能保溫，正好回應宜蘭溼冷天氣下想祛寒的需求。"
+        },
+        {
+            "q": "作者寫自己「拿根筷子亂攪」，又寫自己幫母親端鍋。合看這兩個細節，可以推知什麼？",
+            "displayOptions": [
+                "作者先學會攪拌，後來能獨自煮好羹湯",
+                "母親希望孩子分擔家務，要求她認真學煮",
+                "作者喜歡在母親身邊，也用自己的方式參與",
+                "作者最在乎能不能吃飽，幫忙只是想快一點"
+            ],
+            "correct": 2,
+            "explain": "「亂攪」寫出孩子自在的樣子，「端鍋」寫出她也有實際幫忙，合起來能看出她喜歡和母親一起做事。"
+        },
+        {
+            "q": "母親拌肉漿時問孩子想吃麵還是粄條。後來少做羹湯了，仍會買肉羹回家煮麵。合看這兩件事，哪個推論最有根據？",
+            "displayOptions": [
+                "她想讓孩子學習分辨兩種主食的口感",
+                "她雖然改買現成肉羹，仍在意孩子的喜好",
+                "她怕一碗肉羹不夠，想請孩子再去買一碗",
+                "她要孩子先選好主食，才能決定是否煮肉羹"
+            ],
+            "correct": 1,
+            "explain": "小時候母親會問孩子的喜好，後來改買肉羹，還會回家煮麵。料理方式變了，照顧孩子的心意和行動仍然延續。"
+        },
+        {
+            "q": "文章先寫羹湯能暖身，最後寫還能向母親撒嬌。這樣安排有什麼作用？",
+            "displayOptions": [
+                "先交代地方飲食，再比較各家羹湯的做法",
+                "先描寫冬天的氣候，再指出季節改變的影響",
+                "先談一道食物的口感，再教讀者分辨食材",
+                "先寫身體感到暖，再帶出心裡被疼愛的暖"
+            ],
+            "correct": 3,
+            "explain": "開頭的暖來自熱湯，結尾的暖來自仍能向母親撒嬌。兩種感受前後呼應，深化了題意。"
+        }
+    ],
+    "2": [
+        {
+            "q": "孩子們本來躲著酸李子，看到媽媽搬出大鍋卻跑進廚房。哪一句最能概括這段轉折？",
+            "displayOptions": [
+                "孩子由怕打擾媽媽，變成想自己試著煮",
+                "孩子由嫌李子太酸，變成期待一起做果醬",
+                "孩子由喜歡果汁，變成更愛吃新鮮的李子",
+                "孩子由想分工幫忙，變成只想等果醬煮好"
+            ],
+            "correct": 1,
+            "explain": "孩子們先躲酸李子，後來主動切李子、去果核。行為的轉變寫出共同做果醬的吸引力。"
+        },
+        {
+            "q": "文章從現在打鳳梨汁寫到童年的芭樂汁和果醬，最後回到現在。這樣安排最能讓讀者看見什麼？",
+            "displayOptions": [
+                "現在的經驗喚起童年記憶，也帶出作者把心意傳下去",
+                "兒時做果醬比較費工，所以作者長大後改做省時飲料",
+                "以前吃的水果種類更豐富，現在的孩子可選擇的較少",
+                "果汁機的變化讓料理更方便，也讓作者重視新的食譜"
+            ],
+            "correct": 0,
+            "explain": "果汁機的聲音引出童年回憶，回到現在後，作者也讓下一代體驗親手做的天然滋味。"
+        },
+        {
+            "q": "哪一組線索最能支持「媽媽把孩子當成能提供意見的人」？",
+            "displayOptions": [
+                "媽媽買回軟芭樂，孩子圍著果汁機看她打果汁",
+                "媽媽搬出大鍋，孩子爭著切李子並取出果核",
+                "媽媽舀果醬讓孩子試味，聽到「差不多了」便熄火",
+                "媽媽等果醬變涼後裝瓶，孩子聞到香甜的味道"
+            ],
+            "correct": 2,
+            "explain": "讓孩子試味又依據孩子的判斷熄火，是把她的意見當作能影響料理決定的證據。"
+        },
+        {
+            "q": "結尾請孩子邊喝果汁，邊想像果實如何長成。這個描寫最能補充「禮物」的哪一層意思？",
+            "displayOptions": [
+                "喝果汁也能認識各種果樹，進一步學會自己種水果",
+                "喝果汁也能熟悉調味方法，進一步學會做自己的飲料",
+                "喝果汁也能回想童年趣事，進一步記住果汁機的聲音",
+                "喝果汁也能想見果實的來處，進一步珍惜天然的滋味"
+            ],
+            "correct": 3,
+            "explain": "作者在孩子品嘗時引導他們想像果實的生長過程，讓味覺經驗連結到食物的來處與得來不易。"
+        }
+    ]
+};
+
+const dualQuizQuestions = [
+    {
+        "tag": "第 1 題｜配對證據",
+        "tagColor": "bg-[#2563eb]",
+        "question": "哪一組細節最能共同支持「兩位母親在料理時會重視孩子的想法」？",
+        "displayOptions": [
+            "煮羹湯時問孩子想吃麵或粄條；煮果醬時請孩子試味",
+            "煮羹湯時請孩子幫忙端大鍋；煮果醬時孩子幫忙去核",
+            "一聽想吃就騎車去買肉羹；準備果汁時買回許多軟芭樂",
+            "肉羹起鍋後撈進鍋裡備用；果醬放涼以後再裝進瓶子"
+        ],
+        "correctIndex": 0,
+        "explanation": "詢問想吃的主食、請孩子判斷味道，都讓孩子能表達自己的意見。其餘組合可以看出分工或用心準備，卻較難證明母親採納孩子的想法。",
+        "evidenceA": "主文本｜母親攪拌肉漿，孩子在旁邊看，也幫忙端鍋。",
+        "evidenceB": "補充文本｜孩子們一起準備水果，也觀察媽媽如何調味。"
+    },
+    {
+        "tag": "第 2 題｜比較寫法",
+        "tagColor": "bg-[#2563eb]",
+        "question": "兩篇文章都寫到滋味。比較開篇，食物的感官描寫各有什麼作用？",
+        "displayOptions": [
+            "羹湯描寫引出買肉羹的地點；果汁描寫說明果實如何生長",
+            "羹湯描寫說明熱湯為何能暖身；果汁描寫為回想童年鋪路",
+            "羹湯描寫回顧作者學煮湯；果汁描寫交代孩子不愛新鮮水果",
+            "羹湯描寫比較不同肉羹配料；果汁描寫介紹不同飲料售價"
+        ],
+        "correctIndex": 1,
+        "explanation": "羹湯開篇以寒冷和熱湯建立暖身的感受。補充文本先描寫當下做果汁，再以聲音與氣味引出童年。",
+        "evidenceA": "主文本｜天寒時想來碗羹，勾芡的湯汁濃稠，不易散熱。",
+        "evidenceB": "補充文本｜現在打鳳梨汁，果汁機轉動時，作者彷彿聞到童年水果的味道。"
+    },
+    {
+        "tag": "第 3 題｜找理由",
+        "tagColor": "bg-[#2563eb]",
+        "question": "如果要支持「補充文本比主文本更強調把童年的心意傳給下一代」，哪一組證據最有說服力？",
+        "displayOptions": [
+            "買羹湯後回家加青菜；做果醬時放入一包黃砂糖",
+            "孩子小時候幫忙端鍋；孩子們小時候一起取果核",
+            "結尾珍惜能向母親撒嬌；另一篇親手做果汁給孩子",
+            "開頭從喝羹湯感到暖身；另一篇開頭聞到鳳梨的甜香"
+        ],
+        "correctIndex": 2,
+        "explanation": "前一篇結尾重在自己現在仍能感受母親疼愛，另一篇結尾寫作者把自童年獲得的味覺經驗帶給孩子。",
+        "evidenceA": "主文本｜童年曾幫忙端鍋。長大後想吃肉羹時，母親仍會騎車去買。",
+        "evidenceB": "補充文本｜童年做過芭樂汁和李子果醬。長大後，作者和朋友一起打鳳梨汁。"
+    },
+    {
+        "tag": "第 4 題｜推論作用",
+        "tagColor": "bg-[#2563eb]",
+        "question": "兩篇都以食物收束全文。假如刪掉結尾的反思，只留下料理過程，最可能失去什麼？",
+        "displayOptions": [
+            "兩篇最重要的食材名稱，以及能不能照著重做的資訊",
+            "兩位母親烹調的先後步驟，以及每種食物需要的工具",
+            "兩位作者年幼時的廚房位置，以及他們買食材的地點",
+            "作者怎樣從食物體會親情，以及食物對他們的意義"
+        ],
+        "correctIndex": 3,
+        "explanation": "料理過程呈現「做了什麼」，結尾反思指出「為什麼值得記住」。刪掉結尾，讀者較難把食物與被疼愛、珍惜和傳承連在一起。",
+        "evidenceA": "主文本｜末段從肉羹獨特的滋味，寫到還能跟母親撒嬌。",
+        "evidenceB": "補充文本｜末段從親手打果汁，寫到孩子品嘗天然滋味。"
+    },
+    {
+        "tag": "第 5 題｜檢驗說法",
+        "tagColor": "bg-[#2563eb]",
+        "question": "有人說「兩篇的溫暖都只是因為食物好吃」。哪一組證據最能反駁這個說法？",
+        "displayOptions": [
+            "主文本說幸福來自仍能撒嬌；補充文本說被信任讓人有自信",
+            "主文本說羹湯的味道很獨特；補充文本說焦糖的氣味很甜美",
+            "主文本說羹湯可以搭配麵；補充文本說鳳梨汁上有白色泡沫",
+            "主文本說配料有時會改變；補充文本說酸李子需要加黃砂糖"
+        ],
+        "correctIndex": 0,
+        "explanation": "撒嬌的幸福和被信任而建立的自信，都是人與人相處產生的感受，能直接反駁「只是好吃」。",
+        "evidenceA": "主文本｜母親做羹湯，孩子在廚房參與，也說自己還能向母親撒嬌。",
+        "evidenceB": "補充文本｜媽媽給孩子試果醬，孩子注意到媽媽信任自己的味覺。"
+    }
+];
+
 const lessonSeats = [...Array.from({ length: 16 }, (_, i) => i + 1), 21, 23, 24, 25, 26, 27, 28];
 const lessonCategories = {
     body: '身體感受', action: '關愛行動', participate: '一起參與',
@@ -220,7 +393,7 @@ const cleanOption = text => text.replace(/^[A-D]\.\s*/, '');
 const lessonQuestions = [1, 2, 3].flatMap(task => {
     const questions = task === 3 ? dualQuizQuestions : taskCompQuestions[task];
     const choices = questions.map((question, index) => ({
-        task, kind: 'choice', item: String(index + 1),
+        task, kind: 'choice', item: lessonChoiceItem(index),
         title: question.q || question.question, options: question.displayOptions
     }));
     return choices.concat((singleGameCards[task] || []).map(card => ({
@@ -234,9 +407,20 @@ function reflectionCoin(text) {
     return Number(characters.length >= 6 && new Set(characters).size >= 4);
 }
 
+function lessonChoiceItem(index) {
+    return 'r2-' + (index + 1);
+}
+
+function lessonChoiceNumber(item) {
+    return Number(String(item).replace(/^r2-/, ''));
+}
+
 function lessonChoiceQuestion(task, item) {
-    const questions = task === 3 ? dualQuizQuestions : taskCompQuestions[task];
-    return questions?.[Number(item) - 1];
+    const isCurrent = String(item).startsWith('r2-');
+    const questions = isCurrent
+        ? (task === 3 ? dualQuizQuestions : taskCompQuestions[task])
+        : (task === 3 ? previousDualQuizQuestions : previousTaskCompQuestions[task]);
+    return questions?.[lessonChoiceNumber(item) - 1];
 }
 
 function lessonChoiceAnswer(task, item, answer) {
@@ -244,7 +428,7 @@ function lessonChoiceAnswer(task, item, answer) {
     if (!question) return undefined;
     if (question.displayOptions.includes(answer)) return answer;
     // Older submissions store the previous option wording, in the same option order.
-    const index = question.options.findIndex(option => cleanOption(option) === answer);
+    const index = question.options?.findIndex(option => cleanOption(option) === answer);
     return question.displayOptions[index];
 }
 
@@ -273,7 +457,10 @@ function lessonCoinTotals(events) {
         if (question.kind !== 'choice') continue;
         const { task, item } = question;
         const event = events.get(['choice', task, item].join(':'));
-        if (event && lessonChoiceCorrect(task, item, event.payload.answer)) totals[task]++;
+        const previousItem = String(lessonChoiceNumber(item));
+        const previous = events.get(['choice', task, previousItem].join(':'));
+        if (event ? lessonChoiceCorrect(task, item, event.payload.answer)
+            : previous && lessonChoiceCorrect(task, previousItem, previous.payload.answer)) totals[task]++;
     }
     for (const task of [1, 2]) {
         totals[task] += lessonClassificationCoins(task, events.get('classification:' + task + ':分類')?.payload.placements);
