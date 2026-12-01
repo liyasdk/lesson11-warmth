@@ -104,13 +104,19 @@
                 const coins = lessonClassificationCoins(row.task, placements);
                 answer = [`分類完成 ${count}/${singleGameCards[row.task]?.length ?? 10} 張｜獲得 ${coins} 枚金幣`, ...lines].join('\n');
             } else {
-                answer = `心得｜${p.answer}`;
+                answer = `心得｜${reflectionText(p.answer)}`;
             }
             append(list, 'li', `${prefix}｜${answer}`);
         }
         detailOffset = offset + data.length;
         moreButton.hidden = data.length < 40;
         clearButton.disabled = detailOffset === 0;
+    }
+
+    function reflectionText(answer) {
+        if (typeof answer !== 'string' || !answer.trim()) return '';
+        const text = answer.trim();
+        return text.startsWith('我覺得溫暖是') ? text : '我覺得溫暖是' + text;
     }
 
     async function refresh() {
@@ -124,6 +130,9 @@
             if (overview.error || latest.error) throw overview.error || latest.error;
             const data = overview.data.filter(student => lessonSeats.includes(student.seat));
             statistics.update(latest.data);
+            const reflections = new Map(latest.data
+                .filter(event => event.kind === 'reflection' && event.task === 3 && event.item === '心得')
+                .map(event => [event.seat, reflectionText(event.payload?.answer)]));
             const choiceProgress = new Map();
             for (const event of latest.data) {
                 if (event.kind !== 'choice' || event.item !== lessonChoiceItem(lessonChoiceNumber(event.item) - 1, event.task)) continue;
@@ -173,10 +182,12 @@
                         if (choice) sections.push(`選擇 ${choice.answered}/${questions.length}（對 ${choice.correct}）`);
                         const classified = classifiedCounts.get(`${student.seat}:${task}`);
                         if (classified !== undefined) sections.push(`分類 ${classified}/${singleGameCards[task]?.length ?? 10}`);
-                        if (progress.reflection) sections.push('已寫心得');
                         if (sections.length) label = sections.join(' · ');
                     }
-                    tr.cells[task].textContent = label;
+                    const cell = tr.cells[task];
+                    const reflection = task === 3 && reflections.get(student.seat);
+                    cell.textContent = reflection && label === '未作答' ? '' : label;
+                    if (reflection) append(cell, 'p', reflection).className = 'student-reflection';
                 }
                 tr.cells[4].textContent = timestamp(student.last_answer);
             }

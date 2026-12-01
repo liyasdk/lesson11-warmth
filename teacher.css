@@ -22,6 +22,7 @@ li { margin-bottom: .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 #status { min-height: 1.6em; }
 .detail-row td { background: #f0f6f1; white-space: normal; padding: 1rem; }
 .detail-row h3 { margin: 0; }
+.student-reflection { white-space: pre-wrap; overflow-wrap: anywhere; width: clamp(11rem, 25vw, 22rem); margin: .25rem 0 0; color: #245e55; }
 #detail-status:empty { display: none; }
 #clear { background: #963d31; }
 #draw { background: #853d29; }
