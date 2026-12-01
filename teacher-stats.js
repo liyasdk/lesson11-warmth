@@ -1,5 +1,5 @@
 
-function createLessonStatistics(get, append) {
+function createLessonStatistics(get, append, playCoinReveal) {
     const picker = get('stats-question');
     const panel = get('stats-panel');
     const colors = ['#246a62', '#9f512e', '#445dab', '#774784', '#94630e'];
@@ -8,6 +8,8 @@ function createLessonStatistics(get, append) {
     let currentRoster;
     const coinResults = get('coin-results');
     const coinToggle = get('show-coin-results');
+    const celebration = get('coin-celebration');
+    let celebrationTimer;
     const rosterSeats = [...lessonSeats].sort((a, b) => a - b);
     let task = 1;
     let kind = 'choice';
@@ -125,6 +127,8 @@ function createLessonStatistics(get, append) {
     }
 
     function showCoins(visible) {
+        clearTimeout(celebrationTimer);
+        celebration.replaceChildren();
         coinResults.hidden = !visible;
         coinToggle.setAttribute('aria-expanded', String(visible));
         if (visible) {
@@ -132,7 +136,34 @@ function createLessonStatistics(get, append) {
             renderCoins();
         }
     }
-    coinToggle.addEventListener('click', () => showCoins(coinResults.hidden));
+    coinToggle.addEventListener('click', () => {
+        showCoins(coinResults.hidden);
+        if (coinResults.hidden) return;
+        void playCoinReveal();
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const festiveColors = ['#ffd451', '#e45b6b', '#50b9ad', '#9a77d7', '#ff923a'];
+        for (let i = 0; i < 36; i++) {
+            const chip = append(celebration, 'span', '');
+            chip.className = 'coin-confetti';
+            chip.style.left = (i * 100 / 36) + '%';
+            chip.style.backgroundColor = festiveColors[i % festiveColors.length];
+            chip.style.animationDelay = (i % 7) * .09 + 's';
+            chip.style.setProperty('--drift', ((i % 9) - 4) * 13 + 'px');
+        }
+        for (const side of ['left', 'right']) {
+            const burst = append(celebration, 'div', '');
+            burst.className = 'coin-firework coin-firework-' + side;
+            for (let i = 0; i < 12; i++) {
+                const spark = append(burst, 'i', '');
+                const angle = i * Math.PI / 6;
+                spark.style.setProperty('--x', Math.cos(angle) * 80 + 'px');
+                spark.style.setProperty('--y', Math.sin(angle) * 80 + 'px');
+                spark.style.color = festiveColors[i % festiveColors.length];
+            }
+        }
+        celebrationTimer = setTimeout(() => celebration.replaceChildren(), 2400);
+    });
 
     function update(events) {
         submissions = new Map();

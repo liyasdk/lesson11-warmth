@@ -36,7 +36,7 @@
         return el;
     }
 
-    const statistics = createLessonStatistics(get, append);
+    const statistics = createLessonStatistics(get, append, playCoinReveal);
     for (const seat of lessonSeats) {
         const button = append(get('seat-buttons'), 'button', seat);
         button.type = 'button';
@@ -207,6 +207,23 @@
         }
     }
 
+    async function resumeAudio() {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            audio ??= new AudioContext();
+            if (audio.state !== 'running') await audio.resume();
+        } catch {
+            audio = null;
+        }
+    }
+
+    async function playCoinReveal() {
+        await resumeAudio();
+        if (get('coin-results').hidden) return;
+        playNotes([[523, 0, .19], [659, .15, .19], [784, .31, .24], [1047, .52, .51]]);
+    }
+
     function eligibleSeats() {
         return [...studentRows.keys()].filter(seat => drawMode.value === 'repeat' || !drawnSeats.has(seat));
     }
@@ -235,15 +252,7 @@
         if (!authorized || drawTimer || overlayTimer || !seats.length) return;
         const sample = () => seats[Math.floor(Math.random() * seats.length)];
         const winner = sample();
-        try {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (AudioContext) {
-                audio ??= new AudioContext();
-                void audio.resume().catch(() => {});
-            }
-        } catch {
-            audio = null;
-        }
+        void resumeAudio();
         drawButton.disabled = true;
         drawMode.disabled = true;
         resetDraw.disabled = true;
